@@ -73,6 +73,14 @@
       color: #475569;
       font-style: italic;
     }
+    .card-markdown img {
+      max-width: 100%;
+      max-height: 320px;
+      border-radius: 0.65rem;
+      margin: 0.5rem 0;
+      border: 1px solid #e2e8f0;
+      object-fit: contain;
+    }
     /* 挖空高亮样式 */
     .cloze-blank {
       display: inline-block;
@@ -139,10 +147,10 @@
       </div>
 
       <!-- 右侧 GitHub 云同步操作区 -->
-      <div class="flex items-center gap-2">
-        <div id="sync-status-badge" class="hidden lg:flex items-center gap-1.5 text-xs text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-lg">
-          <span id="sync-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-          <span id="sync-status-text">未配置云同步</span>
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <div id="sync-status-badge" class="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-100 px-2.5 py-1.5 rounded-lg max-w-[140px] sm:max-w-none truncate">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+          <span id="sync-status-text" class="truncate">未配置云同步</span>
         </div>
 
         <button onclick="githubPull()" title="从 GitHub 仓库拉取最新进度" class="p-2 sm:px-3 sm:py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium flex items-center gap-1.5 transition">
@@ -270,7 +278,13 @@
         <!-- 卡片状态标签 -->
         <div class="flex items-center justify-between text-xs text-slate-400 mb-4">
           <span id="card-state-badge" class="px-2 py-0.5 rounded bg-sky-50 text-sky-600 font-medium">新卡片</span>
-          <span id="card-interval-hint">点击空白处或按空格键显示答案</span>
+          <div class="flex items-center gap-3">
+            <span id="card-interval-hint" class="hidden sm:inline">点击空白处或按空格键显示答案</span>
+            <button onclick="openEditCurrentStudyCard()" class="text-slate-500 hover:text-emerald-600 flex items-center gap-1 font-medium px-2 py-1 rounded-md hover:bg-emerald-50 transition" title="编辑此卡片内容或插入图片">
+              <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+              <span>编辑卡片</span>
+            </button>
+          </div>
         </div>
 
         <!-- 正面内容区 -->
@@ -566,6 +580,73 @@
     </div>
   </div>
 
+  <!-- ================= 弹窗 4：单张卡片编辑（支持文字、挖空与图片输入） ================= -->
+  <div id="modal-edit-card" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="edit-3" class="w-5 h-5 text-emerald-600"></i>
+            <span>编辑记忆卡片</span>
+          </h3>
+          <p class="text-xs text-slate-500 mt-0.5">支持文字、Markdown 公式，可直接点击插入图片或在输入框内 Ctrl+V 粘贴截图</p>
+        </div>
+        <button onclick="closeModal('modal-edit-card')" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto space-y-4 pr-1">
+        <!-- 正面编辑区 -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-semibold text-slate-700">卡片正面（题目 / 考点）</label>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="insertClozeTag('edit-card-front')" class="text-xs px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-medium transition">
+                + 选中文字变挖空
+              </button>
+              <label class="text-xs px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium cursor-pointer flex items-center gap-1 transition">
+                <i data-lucide="image-plus" class="w-3.5 h-3.5 text-sky-600"></i>
+                <span>插入图片</span>
+                <input type="file" accept="image/*" onchange="handleCardImageUpload(event, 'edit-card-front')" class="hidden">
+              </label>
+            </div>
+          </div>
+          <textarea id="edit-card-front" rows="3" onpaste="handleCardImagePaste(event, 'edit-card-front')" placeholder="输入卡片正面题目，支持直接粘贴截图..." class="w-full p-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+
+        <!-- 背面编辑区 -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-semibold text-slate-700">卡片背面（详细笔记 / 答案 / 思维导图）</label>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="insertClozeTag('edit-card-back')" class="text-xs px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-medium transition">
+                + 选中文字变挖空
+              </button>
+              <label class="text-xs px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium cursor-pointer flex items-center gap-1 transition">
+                <i data-lucide="image-plus" class="w-3.5 h-3.5 text-sky-600"></i>
+                <span>插入图片</span>
+                <input type="file" accept="image/*" onchange="handleCardImageUpload(event, 'edit-card-back')" class="hidden">
+              </label>
+            </div>
+          </div>
+          <textarea id="edit-card-back" rows="6" onpaste="handleCardImagePaste(event, 'edit-card-back')" placeholder="在此补充考点解析、背诵要点，或点击右上角插入笔记图片 / 直接 Ctrl+V 粘贴截图..." class="w-full p-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+
+        <!-- 实时渲染预览区 -->
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+          <div class="text-xs font-semibold text-slate-400 mb-2">实时排版与图片预览</div>
+          <div id="edit-card-preview" class="card-markdown text-sm text-slate-700 min-h-[40px]"></div>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button onclick="closeModal('modal-edit-card')" class="px-4 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100">取消</button>
+        <button onclick="saveEditedCard()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium shadow-sm">保存修改</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // 1. 数据模型与状态管理
@@ -588,6 +669,7 @@
 
     let selectedFolder = '全部';
     let currentDetailDeckId = null;
+    let editingCardId = null;
 
     // 复习会话状态
     let studyQueue = [];
@@ -1207,12 +1289,18 @@
             <div>
               <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
                 <span>#${idx + 1} · ${card.state === 'new' ? '未学习' : '下次复习: ' + new Date(card.due).toLocaleDateString()}</span>
-                <button onclick="deleteSingleCard('${card.id}')" class="text-slate-400 hover:text-rose-600 transition" title="删除卡片">
-                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                </button>
+                <div class="flex items-center gap-2">
+                  <button onclick="openEditCardModal('${card.id}')" class="text-slate-500 hover:text-emerald-600 flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-emerald-50 transition" title="编辑文字或添加图片">
+                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                    <span>编辑</span>
+                  </button>
+                  <button onclick="deleteSingleCard('${card.id}')" class="text-slate-400 hover:text-rose-600 p-0.5 rounded hover:bg-rose-50 transition" title="删除卡片">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
               </div>
               <div class="card-markdown text-sm font-medium text-slate-800 line-clamp-4">${renderCardRichText(card.front, true)}</div>
-              ${card.back ? `<div class="mt-3 pt-2.5 border-t border-slate-100 card-markdown text-xs text-slate-600 line-clamp-4">${renderCardRichText(card.back, true)}</div>` : ''}
+              ${card.back ? `<div class="mt-3 pt-2.5 border-t border-slate-100 card-markdown text-xs text-slate-600 line-clamp-4">${renderCardRichText(card.back, true)}</div>` : `<div class="mt-3 pt-2.5 border-t border-dashed border-slate-100 text-xs text-slate-400 italic">暂无背面内容，点击右上角「编辑」补充文字或图片</div>`}
             </div>
           </div>
         `).join('');
@@ -1226,6 +1314,159 @@
       saveLocalData();
       openDeckDetail(currentDetailDeckId);
       showToast('卡片已删除', 'info');
+    }
+
+    // =========================================================================
+    // 单张卡片编辑与图片压缩处理（支持文件上传与剪贴板粘贴）
+    // =========================================================================
+    function openEditCardModal(cardId) {
+      const card = appData.cards.find(c => c.id === cardId);
+      if (!card) return;
+      editingCardId = cardId;
+      document.getElementById('edit-card-front').value = card.front || '';
+      document.getElementById('edit-card-back').value = card.back || '';
+      updateEditCardPreview();
+      openModal('modal-edit-card');
+    }
+
+    function openEditCurrentStudyCard() {
+      if (studyIndex >= studyQueue.length) return;
+      openEditCardModal(studyQueue[studyIndex].id);
+    }
+
+    document.getElementById('edit-card-front')?.addEventListener('input', updateEditCardPreview);
+    document.getElementById('edit-card-back')?.addEventListener('input', updateEditCardPreview);
+
+    function updateEditCardPreview() {
+      const front = document.getElementById('edit-card-front').value;
+      const back = document.getElementById('edit-card-back').value;
+      const previewEl = document.getElementById('edit-card-preview');
+      const combined = back.trim() ? `${front}\n\n---\n\n${back}` : front;
+      previewEl.innerHTML = combined.trim() ? renderCardRichText(combined, true) : '<span class="text-slate-400 text-xs">输入内容后在此实时预览...</span>';
+    }
+
+    function insertClozeTag(textareaId) {
+      const ta = document.getElementById(textareaId);
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+      const selected = ta.value.substring(start, end) || '关键词';
+      const replacement = `[F#1#${selected}]`;
+      ta.setRangeText(replacement, start, end, 'end');
+      ta.focus();
+      updateEditCardPreview();
+    }
+
+    // 将图片压缩至合理尺寸（最大宽度 900px，JPEG 0.78 质量），保证 JSON 体积小且同步流畅
+    function compressImageToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxW = 900;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxW) {
+              h = Math.round((h * maxW) / w);
+              w = maxW;
+            }
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function insertImageFileIntoTextarea(file, textareaId) {
+      if (!file || !file.type.startsWith('image/')) return;
+      showToast('正在压缩并插入图片...', 'info');
+      try {
+        const dataUrl = await compressImageToDataUrl(file);
+        const ta = document.getElementById(textareaId);
+        const mdImg = `\n![笔记图片](${dataUrl})\n`;
+        const pos = ta.selectionStart ?? ta.value.length;
+        ta.setRangeText(mdImg, pos, pos, 'end');
+        updateEditCardPreview();
+        showToast('图片插入成功！', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('图片处理失败，请重试', 'error');
+      }
+    }
+
+    function handleCardImageUpload(event, textareaId) {
+      const file = event.target.files[0];
+      if (file) {
+        insertImageFileIntoTextarea(file, textareaId);
+        event.target.value = '';
+      }
+    }
+
+    function handleCardImagePaste(event, textareaId) {
+      const items = (event.clipboardData || event.originalEvent?.clipboardData)?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.indexOf('image') !== -1) {
+          event.preventDefault();
+          const file = item.getAsFile();
+          insertImageFileIntoTextarea(file, textareaId);
+          break;
+        }
+      }
+    }
+
+    function saveEditedCard() {
+      if (!editingCardId) return;
+      const front = document.getElementById('edit-card-front').value.trim();
+      const back = document.getElementById('edit-card-back').value.trim();
+
+      if (!front) {
+        showToast('卡片正面题目不能为空', 'warning');
+        return;
+      }
+
+      const idx = appData.cards.findIndex(c => c.id === editingCardId);
+      if (idx !== -1) {
+        appData.cards[idx].front = front;
+        appData.cards[idx].back = back;
+      }
+
+      // 如果正在背诵界面，同步更新当前队列卡片并立即刷新画面
+      const qIdx = studyQueue.findIndex(c => c.id === editingCardId);
+      if (qIdx !== -1) {
+        studyQueue[qIdx].front = front;
+        studyQueue[qIdx].back = back;
+      }
+
+      saveLocalData();
+      closeModal('modal-edit-card');
+      showToast('卡片内容已更新并自动同步', 'success');
+
+      if (!document.getElementById('view-study').classList.contains('hidden')) {
+        if (isCardRevealed) {
+          document.getElementById('card-front-content').innerHTML = renderCardRichText(front, true);
+          const backWrapper = document.getElementById('card-back-wrapper');
+          const backContent = document.getElementById('card-back-content');
+          if (back) {
+            backContent.innerHTML = renderCardRichText(back, true);
+            backWrapper.classList.remove('hidden');
+          } else {
+            backWrapper.classList.add('hidden');
+          }
+        } else {
+          renderCurrentStudyCard();
+        }
+      } else if (!document.getElementById('view-deck-detail').classList.contains('hidden')) {
+        openDeckDetail(currentDetailDeckId);
+      }
     }
 
     // 批量制卡弹窗
