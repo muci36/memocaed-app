@@ -44,11 +44,13 @@
       background-color: #f0f7ff;
       color: #1e293b;
       -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
     }
-    /* 卡片 Markdown 样式优化 */
-    .card-markdown p { margin-bottom: 0.85rem; line-height: 1.85; }
+    /* 卡片 Markdown 样式优化与移动端防溢出 */
+    .card-markdown { word-break: break-word; overflow-wrap: anywhere; }
+    .card-markdown p { margin-bottom: 0.85rem; line-height: 1.8; }
     .card-markdown p:last-child { margin-bottom: 0; }
-    .card-markdown ul, .card-markdown ol { padding-left: 1.35rem; margin-bottom: 0.85rem; }
+    .card-markdown ul, .card-markdown ol { padding-left: 1.25rem; margin-bottom: 0.85rem; }
     .card-markdown ul { list-style-type: disc; }
     .card-markdown ol { list-style-type: decimal; }
     .card-markdown li { margin-bottom: 0.4rem; line-height: 1.75; }
@@ -62,25 +64,31 @@
     .card-markdown pre {
       background-color: #0f172a;
       color: #f8fafc;
-      padding: 1rem;
+      padding: 0.85rem;
       border-radius: 0.75rem;
       overflow-x: auto;
+      max-width: 100%;
       margin-bottom: 0.95rem;
     }
     .card-markdown pre code { background: transparent; color: inherit; padding: 0; }
     .card-markdown blockquote {
       border-left: 3px solid #38bdf8;
-      padding-left: 1rem;
+      padding-left: 0.9rem;
       color: #475569;
       font-style: italic;
     }
     .card-markdown img {
       max-width: 100%;
-      max-height: 320px;
+      max-height: 280px;
       border-radius: 0.75rem;
       margin: 0.75rem 0;
       border: 1px solid #bae6fd;
       object-fit: contain;
+    }
+    .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.25rem 0;
     }
     /* 挖空高亮样式 */
     .cloze-blank {
@@ -119,18 +127,18 @@
   <!-- 全局消息提示 Toast -->
   <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
 
-  <!-- 顶部导航栏 (清新浅蓝风格) -->
+  <!-- 顶部导航栏 (清新浅蓝风格 · 移动端自适应优化) -->
   <header class="bg-white/95 backdrop-blur-md border-b border-sky-100 sticky top-0 z-30 shadow-2xs">
-    <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 sm:h-18 flex items-center justify-between">
+    <div class="max-w-6xl mx-auto px-3.5 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
       <!-- 左侧 Logo 与导航 -->
-      <div class="flex items-center gap-7">
-        <button onclick="switchView('decks')" class="flex items-center gap-3 text-left focus:outline-none">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white font-bold shadow-sm">
+      <div class="flex items-center gap-4 sm:gap-7 min-w-0">
+        <button onclick="switchView('decks')" class="flex items-center gap-2 sm:gap-3 text-left focus:outline-none shrink-0">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white font-bold shadow-sm text-sm sm:text-base">
             M
           </div>
-          <div>
-            <span class="font-bold text-lg tracking-tight text-slate-800">MemoCard</span>
-            <span class="inline-block ml-1.5 text-xs px-2 py-0.5 bg-sky-50 text-sky-700 border border-sky-100 rounded-md font-medium">v2.3</span>
+          <div class="flex items-center">
+            <span class="font-bold text-base sm:text-lg tracking-tight text-slate-800">MemoCard</span>
+            <span class="inline-block ml-1.5 text-[11px] sm:text-xs px-1.5 sm:px-2 py-0.5 bg-sky-50 text-sky-700 border border-sky-100 rounded-md font-medium">v2.4</span>
           </div>
         </button>
 
@@ -147,98 +155,96 @@
         </nav>
       </div>
 
-      <!-- 右侧 GitHub 云同步操作区 -->
-      <div class="flex items-center gap-2 sm:gap-2.5">
-        <div id="sync-status-badge" class="flex items-center gap-1.5 text-xs text-slate-600 bg-sky-50/80 border border-sky-100 px-3 py-1.5 rounded-xl max-w-[140px] sm:max-w-none truncate">
+      <!-- 右侧 GitHub 云同步操作区 (手机端精简防挤压) -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <div id="sync-status-badge" title="云端同步状态" class="flex items-center gap-1.5 text-xs text-slate-600 bg-sky-50/80 border border-sky-100 px-2.5 sm:px-3 py-1.5 rounded-xl">
           <span id="sync-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
-          <span id="sync-status-text" class="truncate">未配置云同步</span>
+          <span id="sync-status-text" class="hidden sm:inline truncate max-w-[140px]">未配置云同步</span>
         </div>
 
-        <button onclick="githubPull()" title="从 GitHub 仓库拉取最新进度" class="p-2.5 sm:px-3.5 sm:py-2 rounded-xl border border-sky-100 bg-white hover:bg-sky-50/70 text-slate-700 text-sm font-medium flex items-center gap-1.5 transition">
+        <button onclick="githubPull()" title="从 GitHub 仓库拉取最新进度" class="p-2 sm:px-3.5 sm:py-2 rounded-xl border border-sky-100 bg-white hover:bg-sky-50/70 active:bg-sky-100 text-slate-700 text-sm font-medium flex items-center gap-1.5 transition">
           <i data-lucide="cloud-download" class="w-4 h-4 text-sky-600"></i>
           <span class="hidden sm:inline">拉取</span>
         </button>
 
-        <button onclick="githubPush()" title="推送当前牌组与进度到 GitHub" class="p-2.5 sm:px-3.5 sm:py-2 rounded-xl border border-sky-100 bg-white hover:bg-sky-50/70 text-slate-700 text-sm font-medium flex items-center gap-1.5 transition">
+        <button onclick="githubPush()" title="推送当前牌组与进度到 GitHub" class="p-2 sm:px-3.5 sm:py-2 rounded-xl border border-sky-100 bg-white hover:bg-sky-50/70 active:bg-sky-100 text-slate-700 text-sm font-medium flex items-center gap-1.5 transition">
           <i data-lucide="cloud-upload" class="w-4 h-4 text-blue-600"></i>
           <span class="hidden sm:inline">推送</span>
         </button>
 
-        <button onclick="openModal('modal-github')" class="p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium flex items-center gap-1.5 transition shadow-xs">
+        <button onclick="openModal('modal-github')" class="px-2.5 py-2 sm:px-3.5 sm:py-2 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 transition shadow-xs">
           <i data-lucide="github" class="w-4 h-4"></i>
           <span class="hidden sm:inline">同步设置</span>
         </button>
       </div>
     </div>
 
-    <!-- 移动端底部二级导航 -->
-    <div class="flex md:hidden border-t border-sky-100/80 px-5 py-2 gap-2.5 bg-sky-50/50">
-      <button onclick="switchView('decks')" class="flex-1 py-1.5 text-xs font-medium rounded-lg text-center bg-white shadow-2xs text-sky-700">我的牌库</button>
-      <button onclick="switchView('stats')" class="flex-1 py-1.5 text-xs font-medium rounded-lg text-center text-slate-600">记忆统计</button>
-      <button onclick="switchView('guide')" class="flex-1 py-1.5 text-xs font-medium rounded-lg text-center text-slate-600">部署说明</button>
+    <!-- 移动端二级导航 (高亮当前所在栏目) -->
+    <div class="grid grid-cols-3 md:hidden border-t border-sky-100/80 px-3.5 py-1.5 gap-2 bg-sky-50/60">
+      <button id="m-nav-decks" onclick="switchView('decks')" class="py-1.5 text-xs font-semibold rounded-lg text-center bg-white shadow-2xs text-sky-700 transition">我的牌库</button>
+      <button id="m-nav-stats" onclick="switchView('stats')" class="py-1.5 text-xs font-medium rounded-lg text-center text-slate-600 transition">记忆统计</button>
+      <button id="m-nav-guide" onclick="switchView('guide')" class="py-1.5 text-xs font-medium rounded-lg text-center text-slate-600 transition">部署说明</button>
     </div>
   </header>
 
-  <!-- 主内容区域 (增加上下与两侧留白，提升呼吸感) -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-8 py-8 sm:py-10">
+  <!-- 主内容区域 (移动端适度紧凑，桌面端舒展) -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-8 py-5 sm:py-10">
 
     <!-- ================= 视图 1：我的牌库 ================= -->
-    <section id="view-decks" class="space-y-8">
+    <section id="view-decks" class="space-y-5 sm:space-y-8">
       <!-- 顶部概览横幅 -->
-      <div class="bg-white rounded-3xl border border-sky-100 p-6 sm:p-8 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div class="space-y-1.5">
-          <h1 class="text-xl sm:text-2xl font-bold text-slate-800 flex items-center gap-2.5">
-            今日学习概览
+      <div class="bg-white rounded-2xl sm:rounded-3xl border border-sky-100 p-4 sm:p-8 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
+        <div class="space-y-1">
+          <h1 class="text-lg sm:text-2xl font-bold text-slate-800 flex items-center justify-between sm:justify-start gap-2.5">
+            <span>今日学习概览</span>
             <span id="today-date-label" class="text-xs font-normal text-sky-600 bg-sky-50 px-2.5 py-0.5 rounded-full"></span>
           </h1>
-          <p class="text-sm text-slate-500">基于 FSRS 动态记忆曲线，在遗忘临界点精准唤醒记忆。</p>
+          <p class="text-xs sm:text-sm text-slate-500">基于 FSRS 动态记忆曲线，在遗忘临界点精准唤醒记忆。</p>
         </div>
 
-        <div class="flex items-center gap-4 sm:gap-8 bg-sky-50/50 px-5 py-3.5 rounded-2xl border border-sky-100/70">
-          <div class="text-center px-2">
-            <div id="stat-due-total" class="text-2xl sm:text-3xl font-bold text-sky-600">0</div>
-            <div class="text-xs text-slate-500 mt-1">待复习</div>
+        <div class="grid grid-cols-3 sm:flex items-center gap-2 sm:gap-8 bg-sky-50/60 px-3 sm:px-5 py-3 sm:py-3.5 rounded-2xl border border-sky-100/70">
+          <div class="text-center">
+            <div id="stat-due-total" class="text-xl sm:text-3xl font-bold text-sky-600">0</div>
+            <div class="text-[11px] sm:text-xs text-slate-500 mt-0.5">待复习</div>
           </div>
-          <div class="h-9 w-px bg-sky-200/70"></div>
-          <div class="text-center px-2">
-            <div id="stat-new-total" class="text-2xl sm:text-3xl font-bold text-blue-600">0</div>
-            <div class="text-xs text-slate-500 mt-1">未学习</div>
+          <div class="text-center border-x border-sky-200/70 sm:border-x-0 sm:px-4">
+            <div id="stat-new-total" class="text-xl sm:text-3xl font-bold text-blue-600">0</div>
+            <div class="text-[11px] sm:text-xs text-slate-500 mt-0.5">未学习</div>
           </div>
-          <div class="h-9 w-px bg-sky-200/70"></div>
-          <div class="text-center px-2">
-            <div id="stat-reviewed-today" class="text-2xl sm:text-3xl font-bold text-slate-700">0</div>
-            <div class="text-xs text-slate-500 mt-1">今日已学</div>
+          <div class="text-center">
+            <div id="stat-reviewed-today" class="text-xl sm:text-3xl font-bold text-slate-700">0</div>
+            <div class="text-[11px] sm:text-xs text-slate-500 mt-0.5">今日已学</div>
           </div>
         </div>
       </div>
 
       <!-- 工具栏：搜索、新建牌组、批量导入 -->
-      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
         <div class="relative flex-1 max-w-md">
-          <i data-lucide="search" class="w-4 h-4 text-sky-400 absolute left-4 top-1/2 -translate-y-1/2"></i>
-          <input id="deck-search-input" type="text" oninput="renderDecks()" placeholder="搜索牌组名称或文件夹标签..." class="w-full pl-11 pr-4 py-3 bg-white border border-sky-100 rounded-2xl text-sm focus:outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-500/10 transition shadow-2xs">
+          <i data-lucide="search" class="w-4 h-4 text-sky-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="deck-search-input" type="text" oninput="renderDecks()" placeholder="搜索牌组名称或文件夹标签..." class="w-full pl-10 pr-4 py-2.5 sm:py-3 bg-white border border-sky-100 rounded-xl sm:rounded-2xl text-sm focus:outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-500/10 transition shadow-2xs">
         </div>
 
-        <div class="flex items-center gap-3">
-          <button onclick="openBatchImportModal()" class="flex-1 sm:flex-none px-5 py-3 rounded-2xl bg-white border border-sky-200 hover:border-sky-300 hover:bg-sky-50/60 text-sky-700 text-sm font-medium flex items-center justify-center gap-2 transition shadow-2xs">
-            <i data-lucide="sparkles" class="w-4 h-4 text-sky-500"></i>
-            <span>AI 文本批量制卡</span>
+        <div class="grid grid-cols-2 sm:flex items-center gap-2.5 sm:gap-3">
+          <button onclick="openBatchImportModal()" class="px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-white border border-sky-200 hover:border-sky-300 active:bg-sky-50 text-sky-700 text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 sm:gap-2 transition shadow-2xs">
+            <i data-lucide="sparkles" class="w-4 h-4 text-sky-500 shrink-0"></i>
+            <span>AI 批量制卡</span>
           </button>
 
-          <button onclick="openNewDeckModal()" class="flex-1 sm:flex-none px-5 py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium flex items-center justify-center gap-2 transition shadow-xs">
-            <i data-lucide="plus" class="w-4 h-4"></i>
+          <button onclick="openNewDeckModal()" class="px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 sm:gap-2 transition shadow-xs">
+            <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
             <span>新建牌组</span>
           </button>
         </div>
       </div>
 
       <!-- 文件夹分类过滤标签 -->
-      <div id="folder-filter-bar" class="flex items-center gap-2.5 overflow-x-auto pb-1">
+      <div id="folder-filter-bar" class="flex items-center gap-2 overflow-x-auto pb-1">
         <!-- 动态生成 -->
       </div>
 
       <!-- 牌组列表表格 / 卡片网格 -->
-      <div class="bg-white rounded-3xl border border-sky-100 shadow-xs overflow-hidden">
+      <div class="bg-white rounded-2xl sm:rounded-3xl border border-sky-100 shadow-xs overflow-hidden">
         <div class="hidden md:grid grid-cols-12 gap-4 px-7 py-4 bg-sky-50/70 border-b border-sky-100 text-xs font-semibold text-slate-500 uppercase tracking-wider">
           <div class="col-span-5">牌组名称</div>
           <div class="col-span-2">分类文件夹</div>
@@ -247,102 +253,102 @@
           <div class="col-span-2 text-right">操作</div>
         </div>
 
-        <div id="deck-list-container" class="divide-y divide-sky-50">
+        <div id="deck-list-container" class="divide-y divide-sky-100/70">
           <!-- 动态渲染牌组列表 -->
         </div>
       </div>
     </section>
 
     <!-- ================= 视图 2：复习学习台 ================= -->
-    <section id="view-study" class="hidden max-w-3xl mx-auto space-y-6">
+    <section id="view-study" class="hidden max-w-3xl mx-auto space-y-4 sm:space-y-6">
       <!-- 顶部学习进度条 -->
-      <div class="flex items-center justify-between gap-4 bg-white px-5 py-3.5 rounded-2xl border border-sky-100 shadow-2xs">
-        <button onclick="switchView('decks')" class="text-sm text-slate-500 hover:text-sky-700 flex items-center gap-1.5 font-medium">
+      <div class="flex items-center justify-between gap-2.5 sm:gap-4 bg-white px-3.5 sm:px-5 py-3 rounded-2xl border border-sky-100 shadow-2xs">
+        <button onclick="switchView('decks')" class="text-xs sm:text-sm text-slate-500 hover:text-sky-700 flex items-center gap-1 font-medium shrink-0">
           <i data-lucide="arrow-left" class="w-4 h-4"></i>
-          <span>返回牌库</span>
+          <span>返回</span>
         </button>
 
-        <div class="flex-1 max-w-md flex items-center gap-3.5">
-          <div class="flex-1 h-2.5 bg-sky-100 rounded-full overflow-hidden">
+        <div class="flex-1 max-w-md flex items-center gap-2.5 sm:gap-3.5">
+          <div class="flex-1 h-2 sm:h-2.5 bg-sky-100 rounded-full overflow-hidden">
             <div id="study-progress-bar" class="h-full bg-sky-500 transition-all duration-300 rounded-full" style="width: 0%"></div>
           </div>
           <span id="study-progress-text" class="text-xs font-semibold text-slate-600 whitespace-nowrap">0 / 0</span>
         </div>
 
-        <div id="study-deck-title" class="text-xs font-medium text-sky-700 bg-sky-50 border border-sky-100 px-3 py-1 rounded-lg truncate max-w-[130px]">
+        <div id="study-deck-title" class="text-[11px] sm:text-xs font-medium text-sky-700 bg-sky-50 border border-sky-100 px-2.5 py-1 rounded-lg truncate max-w-[95px] sm:max-w-[140px]">
           牌组名
         </div>
       </div>
 
       <!-- 卡片展示容器 -->
-      <div id="study-card-box" class="bg-white rounded-3xl border border-sky-100 shadow-xs min-h-[400px] flex flex-col justify-between p-7 sm:p-11 transition-all">
+      <div id="study-card-box" class="bg-white rounded-2xl sm:rounded-3xl border border-sky-100 shadow-xs min-h-[340px] sm:min-h-[420px] flex flex-col justify-between p-5 sm:p-11 transition-all">
         <!-- 卡片状态标签 -->
-        <div class="flex items-center justify-between text-xs text-slate-400 mb-6">
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-4 sm:mb-6">
           <span id="card-state-badge" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-600 font-medium">新卡片</span>
-          <div class="flex items-center gap-3.5">
+          <div class="flex items-center gap-3">
             <span id="card-interval-hint" class="hidden sm:inline">点击空白处或按空格键显示答案</span>
-            <button onclick="openEditCurrentStudyCard()" class="text-sky-700 bg-sky-50/70 hover:bg-sky-100 flex items-center gap-1.5 font-medium px-3 py-1.5 rounded-xl transition" title="编辑此卡片内容或插入图片">
+            <button onclick="openEditCurrentStudyCard()" class="text-sky-700 bg-sky-50/80 hover:bg-sky-100 active:bg-sky-200 flex items-center gap-1 font-medium px-2.5 py-1.5 rounded-xl transition" title="编辑此卡片内容或插入图片">
               <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-              <span>编辑卡片</span>
+              <span>编辑</span>
             </button>
           </div>
         </div>
 
         <!-- 正面内容区 -->
-        <div class="flex-1 flex flex-col justify-center py-2">
-          <div id="card-front-content" class="card-markdown text-lg sm:text-xl text-slate-800 font-medium"></div>
+        <div class="flex-1 flex flex-col justify-center py-1 sm:py-2">
+          <div id="card-front-content" class="card-markdown text-base sm:text-xl text-slate-800 font-medium"></div>
 
           <!-- 分割线与背面答案区 -->
-          <div id="card-back-wrapper" class="hidden mt-8 pt-7 border-t border-dashed border-sky-200">
-            <div class="text-xs font-semibold text-sky-600 uppercase tracking-wider mb-3">参考答案 / 解析</div>
-            <div id="card-back-content" class="card-markdown text-base sm:text-lg text-slate-700"></div>
+          <div id="card-back-wrapper" class="hidden mt-6 sm:mt-8 pt-5 sm:pt-7 border-t border-dashed border-sky-200">
+            <div class="text-xs font-semibold text-sky-600 uppercase tracking-wider mb-2.5">参考答案 / 解析</div>
+            <div id="card-back-content" class="card-markdown text-sm sm:text-lg text-slate-700"></div>
           </div>
         </div>
 
-        <!-- 底部操作区 -->
-        <div class="mt-9 pt-4">
+        <!-- 底部操作区 (手机端 2x2 大按钮方便单手拇指点击) -->
+        <div class="mt-7 sm:mt-9 pt-3 sm:pt-4">
           <!-- 未翻面时的按钮 -->
           <div id="study-reveal-actions">
-            <button onclick="revealAnswer()" class="w-full py-4 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-base shadow-xs transition flex items-center justify-center gap-2">
+            <button onclick="revealAnswer()" class="w-full py-3.5 sm:py-4 rounded-2xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white font-semibold text-sm sm:text-base shadow-xs transition flex items-center justify-center gap-2">
               <span>显示答案</span>
               <kbd class="hidden sm:inline-block text-xs bg-sky-700/80 px-2 py-0.5 rounded text-sky-100">Space</kbd>
             </button>
           </div>
 
           <!-- 翻面后的 FSRS 四档评分按钮 -->
-          <div id="study-rating-actions" class="hidden grid grid-cols-4 gap-3 sm:gap-4">
-            <button onclick="rateCard(1)" class="flex flex-col items-center justify-center py-3.5 px-2 rounded-2xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-700 transition">
+          <div id="study-rating-actions" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4">
+            <button onclick="rateCard(1)" class="flex flex-col items-center justify-center py-3 sm:py-3.5 px-2 rounded-2xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 active:bg-rose-200 text-rose-700 transition">
               <span class="font-bold text-sm sm:text-base">忘记</span>
-              <span id="rate-time-1" class="text-xs opacity-80 mt-1">10分钟</span>
+              <span id="rate-time-1" class="text-xs opacity-80 mt-0.5 sm:mt-1">10分钟</span>
             </button>
-            <button onclick="rateCard(2)" class="flex flex-col items-center justify-center py-3.5 px-2 rounded-2xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-700 transition">
+            <button onclick="rateCard(2)" class="flex flex-col items-center justify-center py-3 sm:py-3.5 px-2 rounded-2xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100 active:bg-amber-200 text-amber-700 transition">
               <span class="font-bold text-sm sm:text-base">困难</span>
-              <span id="rate-time-2" class="text-xs opacity-80 mt-1">1天</span>
+              <span id="rate-time-2" class="text-xs opacity-80 mt-0.5 sm:mt-1">1天</span>
             </button>
-            <button onclick="rateCard(3)" class="flex flex-col items-center justify-center py-3.5 px-2 rounded-2xl border border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-700 transition">
+            <button onclick="rateCard(3)" class="flex flex-col items-center justify-center py-3 sm:py-3.5 px-2 rounded-2xl border border-sky-200 bg-sky-50/80 hover:bg-sky-100 active:bg-sky-200 text-sky-700 transition">
               <span class="font-bold text-sm sm:text-base">良好</span>
-              <span id="rate-time-3" class="text-xs opacity-80 mt-1">3天</span>
+              <span id="rate-time-3" class="text-xs opacity-80 mt-0.5 sm:mt-1">3天</span>
             </button>
-            <button onclick="rateCard(4)" class="flex flex-col items-center justify-center py-3.5 px-2 rounded-2xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 transition">
+            <button onclick="rateCard(4)" class="flex flex-col items-center justify-center py-3 sm:py-3.5 px-2 rounded-2xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 active:bg-indigo-200 text-indigo-700 transition">
               <span class="font-bold text-sm sm:text-base">简单</span>
-              <span id="rate-time-4" class="text-xs opacity-80 mt-1">7天</span>
+              <span id="rate-time-4" class="text-xs opacity-80 mt-0.5 sm:mt-1">7天</span>
             </button>
           </div>
         </div>
       </div>
 
       <!-- 学习完成祝贺面板 -->
-      <div id="study-complete-box" class="hidden bg-white rounded-3xl border border-sky-100 p-10 sm:p-14 text-center space-y-5 shadow-xs">
-        <div class="w-16 h-16 bg-sky-100 text-sky-600 rounded-2xl flex items-center justify-center mx-auto">
-          <i data-lucide="check-circle-2" class="w-9 h-9"></i>
+      <div id="study-complete-box" class="hidden bg-white rounded-2xl sm:rounded-3xl border border-sky-100 p-7 sm:p-14 text-center space-y-4 sm:space-y-5 shadow-xs">
+        <div class="w-14 h-14 sm:w-16 sm:h-16 bg-sky-100 text-sky-600 rounded-2xl flex items-center justify-center mx-auto">
+          <i data-lucide="check-circle-2" class="w-8 h-8 sm:w-9 sm:h-9"></i>
         </div>
-        <h2 class="text-2xl font-bold text-slate-800">本组记忆任务已完成！</h2>
-        <p class="text-sm text-slate-500 max-w-md mx-auto leading-relaxed">所有到期卡片已根据你的掌握程度重新安排了下次复习时间，进度将在后台自动同步至云端。</p>
-        <div class="pt-4 flex items-center justify-center gap-3.5">
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-800">本组记忆任务已完成！</h2>
+        <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">所有到期卡片已根据你的掌握程度重新安排了下次复习时间，进度将在后台自动同步至云端。</p>
+        <div class="pt-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
           <button onclick="switchView('decks')" class="px-6 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">
             返回牌库
           </button>
-          <button onclick="githubPush()" class="px-6 py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium transition flex items-center gap-1.5">
+          <button onclick="githubPush()" class="px-6 py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium transition flex items-center justify-center gap-1.5">
             <i data-lucide="cloud-upload" class="w-4 h-4"></i>
             <span>立即同步到 GitHub</span>
           </button>
@@ -351,77 +357,77 @@
     </section>
 
     <!-- ================= 视图 3：牌组详情与卡片管理 ================= -->
-    <section id="view-deck-detail" class="hidden space-y-7">
-      <div class="bg-white rounded-3xl border border-sky-100 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-xs">
-        <div class="flex items-center gap-4">
-          <button onclick="switchView('decks')" class="p-2.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-sky-700 transition">
+    <section id="view-deck-detail" class="hidden space-y-5 sm:space-y-7">
+      <div class="bg-white rounded-2xl sm:rounded-3xl border border-sky-100 p-4 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-5 shadow-xs">
+        <div class="flex items-start sm:items-center gap-3 sm:gap-4">
+          <button onclick="switchView('decks')" class="p-2 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-sky-700 transition mt-0.5 sm:mt-0">
             <i data-lucide="arrow-left" class="w-5 h-5"></i>
           </button>
-          <div class="space-y-1">
-            <div class="flex items-center gap-2.5 flex-wrap">
-              <h2 id="detail-deck-name" class="text-xl font-bold text-slate-800">牌组名称</h2>
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="detail-deck-name" class="text-lg sm:text-xl font-bold text-slate-800">牌组名称</h2>
               <span id="detail-deck-folder" class="text-xs px-2.5 py-0.5 bg-sky-50 text-sky-700 border border-sky-100 rounded-lg font-medium">默认文件夹</span>
               <button onclick="openEditDeckModal(currentDetailDeckId)" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-sky-100 hover:text-sky-700 font-medium flex items-center gap-1 transition" title="修改牌组名称或所属文件夹">
                 <i data-lucide="edit-2" class="w-3 h-3"></i>
-                <span>修改名称/文件夹</span>
+                <span>改名/分类</span>
               </button>
             </div>
             <p id="detail-deck-meta" class="text-xs text-slate-500">共 0 张卡片</p>
           </div>
         </div>
 
-        <div class="flex items-center gap-3 flex-wrap">
-          <button onclick="openCreateSingleCardModal()" class="px-4 py-2.5 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-sm font-medium flex items-center gap-1.5 transition">
+        <div class="grid grid-cols-3 sm:flex items-center gap-2 sm:gap-3">
+          <button onclick="openCreateSingleCardModal()" class="px-3 sm:px-4 py-2.5 rounded-xl sm:rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs sm:text-sm font-medium flex items-center justify-center gap-1 transition">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>新增单卡</span>
           </button>
-          <button onclick="openBatchImportModal(currentDetailDeckId)" class="px-4 py-2.5 rounded-2xl border border-sky-200 hover:bg-sky-50/60 text-slate-700 text-sm font-medium flex items-center gap-1.5 transition">
+          <button onclick="openBatchImportModal(currentDetailDeckId)" class="px-3 sm:px-4 py-2.5 rounded-xl sm:rounded-2xl border border-sky-200 hover:bg-sky-50/60 text-slate-700 text-xs sm:text-sm font-medium flex items-center justify-center gap-1 transition">
             <i data-lucide="sparkles" class="w-4 h-4 text-sky-500"></i>
             <span>批量导入</span>
           </button>
-          <button onclick="startStudy(currentDetailDeckId)" class="px-5 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium flex items-center gap-1.5 shadow-xs transition">
+          <button onclick="startStudy(currentDetailDeckId)" class="px-3 sm:px-5 py-2.5 rounded-xl sm:rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-1 shadow-xs transition">
             <i data-lucide="play" class="w-4 h-4"></i>
             <span>开始背诵</span>
           </button>
         </div>
       </div>
 
-      <!-- 卡片列表 (加大网格间距，避免拥挤) -->
-      <div id="detail-cards-list" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- 卡片列表 -->
+      <div id="detail-cards-list" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         <!-- 动态渲染 -->
       </div>
     </section>
 
     <!-- ================= 视图 4：记忆统计与本地备份 ================= -->
-    <section id="view-stats" class="hidden space-y-8">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
-        <div class="bg-white p-6 sm:p-7 rounded-3xl border border-sky-100 shadow-xs space-y-2">
+    <section id="view-stats" class="hidden space-y-5 sm:space-y-8">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+        <div class="bg-white p-5 sm:p-7 rounded-2xl sm:rounded-3xl border border-sky-100 shadow-xs space-y-1.5">
           <div class="text-xs font-medium text-slate-500">累计制卡总数</div>
-          <div id="stats-total-cards" class="text-3xl font-bold text-slate-800">0</div>
+          <div id="stats-total-cards" class="text-2xl sm:text-3xl font-bold text-slate-800">0</div>
           <div class="text-xs text-sky-600">持久保存在本地与 GitHub</div>
         </div>
-        <div class="bg-white p-6 sm:p-7 rounded-3xl border border-sky-100 shadow-xs space-y-2">
+        <div class="bg-white p-5 sm:p-7 rounded-2xl sm:rounded-3xl border border-sky-100 shadow-xs space-y-1.5">
           <div class="text-xs font-medium text-slate-500">已掌握卡片（间隔 ≥ 7天）</div>
-          <div id="stats-mastered-cards" class="text-3xl font-bold text-sky-600">0</div>
+          <div id="stats-mastered-cards" class="text-2xl sm:text-3xl font-bold text-sky-600">0</div>
           <div class="text-xs text-slate-400">进入长期记忆库</div>
         </div>
-        <div class="bg-white p-6 sm:p-7 rounded-3xl border border-sky-100 shadow-xs space-y-2">
+        <div class="bg-white p-5 sm:p-7 rounded-2xl sm:rounded-3xl border border-sky-100 shadow-xs space-y-1.5">
           <div class="text-xs font-medium text-slate-500">连续学习天数</div>
-          <div id="stats-streak-days" class="text-3xl font-bold text-blue-600">1 天</div>
+          <div id="stats-streak-days" class="text-2xl sm:text-3xl font-bold text-blue-600">1 天</div>
           <div class="text-xs text-slate-400">每天 10 分钟，抗遗忘效果最佳</div>
         </div>
       </div>
 
-      <!-- 本地 JSON 备份与恢复（双保险） -->
-      <div class="bg-white p-7 sm:p-8 rounded-3xl border border-sky-100 shadow-xs space-y-5">
+      <!-- 本地 JSON 备份与恢复 -->
+      <div class="bg-white p-5 sm:p-8 rounded-2xl sm:rounded-3xl border border-sky-100 shadow-xs space-y-4 sm:space-y-5">
         <h3 class="text-base font-bold text-slate-800">本地数据保险箱（JSON 导出/导入）</h3>
-        <p class="text-sm text-slate-500">除了 GitHub 云端同步外，你也可以随时导出完整 JSON 备份文件，或一键从备份恢复。</p>
-        <div class="flex flex-wrap gap-3.5">
-          <button onclick="exportLocalJson()" class="px-5 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium flex items-center gap-2 transition">
+        <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">除了 GitHub 云端同步外，你也可以随时导出完整 JSON 备份文件，或一键从备份恢复。</p>
+        <div class="flex flex-col sm:flex-row flex-wrap gap-3">
+          <button onclick="exportLocalJson()" class="px-5 py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium flex items-center justify-center gap-2 transition">
             <i data-lucide="download" class="w-4 h-4"></i>
             <span>导出全量 JSON 备份</span>
           </button>
-          <label class="px-5 py-2.5 rounded-2xl border border-sky-200 hover:bg-sky-50/60 text-slate-700 text-sm font-medium flex items-center gap-2 cursor-pointer transition">
+          <label class="px-5 py-3 rounded-2xl border border-sky-200 hover:bg-sky-50/60 text-slate-700 text-sm font-medium flex items-center justify-center gap-2 cursor-pointer transition">
             <i data-lucide="upload" class="w-4 h-4 text-sky-600"></i>
             <span>从 JSON 文件恢复</span>
             <input type="file" accept=".json" onchange="importLocalJson(event)" class="hidden">
@@ -431,11 +437,11 @@
     </section>
 
     <!-- ================= 视图 5：部署与制卡语法指南 ================= -->
-    <section id="view-guide" class="hidden max-w-4xl mx-auto space-y-8">
-      <div class="bg-white p-7 sm:p-10 rounded-3xl border border-sky-100 shadow-xs space-y-8">
+    <section id="view-guide" class="hidden max-w-4xl mx-auto space-y-6 sm:space-y-8">
+      <div class="bg-white p-5 sm:p-10 rounded-2xl sm:rounded-3xl border border-sky-100 shadow-xs space-y-6 sm:space-y-8">
         <div>
-          <h2 class="text-xl font-bold text-slate-800">第一步：将本网页免费托管到 GitHub Pages</h2>
-          <ol class="list-decimal pl-5 mt-3.5 space-y-2.5 text-sm text-slate-600 leading-relaxed">
+          <h2 class="text-lg sm:text-xl font-bold text-slate-800">第一步：将本网页免费托管到 GitHub Pages</h2>
+          <ol class="list-decimal pl-5 mt-3 space-y-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
             <li>在 GitHub 创建一个新仓库（例如 <code class="bg-sky-50 text-sky-700 px-1.5 py-0.5 rounded">memocaed-app</code>，设为 Public）。</li>
             <li>将本页面保存为 <code class="bg-sky-50 text-sky-700 px-1.5 py-0.5 rounded">index.html</code> 并上传到该仓库根目录。</li>
             <li>进入仓库的 <strong>Settings → Pages</strong>，在 Branch 下拉框选择 <code class="bg-sky-50 text-sky-700 px-1.5 py-0.5 rounded">main</code> 分支并保存。</li>
@@ -446,8 +452,8 @@
         <hr class="border-sky-100">
 
         <div>
-          <h2 class="text-xl font-bold text-slate-800">第二步：配置私有仓库云同步（多端互通）</h2>
-          <ol class="list-decimal pl-5 mt-3.5 space-y-2.5 text-sm text-slate-600 leading-relaxed">
+          <h2 class="text-lg sm:text-xl font-bold text-slate-800">第二步：配置私有仓库云同步（多端互通）</h2>
+          <ol class="list-decimal pl-5 mt-3 space-y-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
             <li>建议新建一个专门存放学习数据的 <strong>Private（私有）仓库</strong>（例如 <code class="bg-sky-50 text-sky-700 px-1.5 py-0.5 rounded">memocard</code>），这样你的笔记不会公开。</li>
             <li>打开 GitHub 右上角头像 → <strong>Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong>，点击 Generate new token。</li>
             <li>Repository access 选择刚才建的私有仓库，Permissions 中找到 <strong>Contents</strong> 并设为 <strong>Read and write</strong>。</li>
@@ -458,9 +464,9 @@
         <hr class="border-sky-100">
 
         <div>
-          <h2 class="text-xl font-bold text-slate-800">第三步：无缝对接日常 AI 制卡语法</h2>
-          <p class="text-sm text-slate-600 mt-2.5">完全兼容墨墨记忆卡文本格式，直接粘贴进「AI 文本批量制卡」即可：</p>
-          <pre class="mt-3.5 bg-slate-900 text-slate-100 p-5 rounded-2xl text-xs overflow-x-auto leading-relaxed">申论规范词：把“老百姓办事跑很多趟、盖很多章”概括为？
+          <h2 class="text-lg sm:text-xl font-bold text-slate-800">第三步：无缝对接日常 AI 制卡语法</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-2">完全兼容墨墨记忆卡文本格式，直接粘贴进「AI 批量制卡」即可：</p>
+          <pre class="mt-3 bg-slate-900 text-slate-100 p-4 rounded-2xl text-xs overflow-x-auto leading-relaxed">申论规范词：把“老百姓办事跑很多趟、盖很多章”概括为？
 ---
 **痛点难点**：群众办事“多头跑、折返跑”、审批流程繁琐（“奇葩证明”循环证明）。
 !!!
@@ -472,14 +478,14 @@
   </main>
 
   <!-- ================= 弹窗 1：GitHub 云同步设置 ================= -->
-  <div id="modal-github" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden flex items-center justify-center p-5">
-    <div class="bg-white rounded-3xl max-w-md w-full p-7 shadow-xl border border-sky-100 space-y-5">
+  <div id="modal-github" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-5">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-xl border border-sky-100 space-y-4 sm:space-y-5 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+        <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
           <i data-lucide="github" class="w-5 h-5 text-sky-600"></i>
           <span>GitHub 私有仓库同步设置</span>
         </h3>
-        <button onclick="closeModal('modal-github')" class="text-slate-400 hover:text-slate-600">
+        <button onclick="closeModal('modal-github')" class="p-1 text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -491,19 +497,19 @@
       <div class="space-y-3.5">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1.5">GitHub 用户名 (Owner)</label>
-          <input id="gh-owner" type="text" placeholder="例如: muci36" class="w-full px-4 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
+          <input id="gh-owner" type="text" placeholder="例如: muci36" class="w-full px-3.5 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1.5">数据仓库名 (Repo，建议私有)</label>
-          <input id="gh-repo" type="text" placeholder="例如: memocard" class="w-full px-4 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
+          <input id="gh-repo" type="text" placeholder="例如: memocard" class="w-full px-3.5 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1.5">数据文件路径</label>
-          <input id="gh-path" type="text" value="memocard-data.json" class="w-full px-4 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
+          <input id="gh-path" type="text" value="memocard-data.json" class="w-full px-3.5 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1.5">Personal Access Token (需 Contents 读写权限)</label>
-          <input id="gh-token" type="password" placeholder="github_pat_xxxxxxxxxxxx" class="w-full px-4 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
+          <input id="gh-token" type="password" placeholder="github_pat_xxxxxxxxxxxx" class="w-full px-3.5 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
         </div>
       </div>
 
@@ -515,11 +521,11 @@
   </div>
 
   <!-- ================= 弹窗 2：新建牌组 ================= -->
-  <div id="modal-new-deck" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden flex items-center justify-center p-5">
-    <div class="bg-white rounded-3xl max-w-md w-full p-7 shadow-xl border border-sky-100 space-y-5">
+  <div id="modal-new-deck" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-5">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-xl border border-sky-100 space-y-4 sm:space-y-5">
       <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-slate-800">新建记忆牌组</h3>
-        <button onclick="closeModal('modal-new-deck')" class="text-slate-400 hover:text-slate-600">
+        <h3 class="text-base sm:text-lg font-bold text-slate-800">新建记忆牌组</h3>
+        <button onclick="closeModal('modal-new-deck')" class="p-1 text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -527,11 +533,11 @@
       <div class="space-y-3.5">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1.5">牌组名称</label>
-          <input id="new-deck-name" type="text" placeholder="例如：804大数据技术基础、申论规范词" class="w-full px-4 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
+          <input id="new-deck-name" type="text" placeholder="例如：804大数据技术基础、申论规范词" class="w-full px-3.5 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1.5">所属文件夹（分类标签）</label>
-          <input id="new-deck-folder" type="text" value="考研" placeholder="例如：考研、考公、编程" class="w-full px-4 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
+          <input id="new-deck-folder" type="text" value="考研" placeholder="例如：考研、考公、编程" class="w-full px-3.5 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
         </div>
       </div>
 
@@ -543,14 +549,14 @@
   </div>
 
   <!-- ================= 弹窗 2.5：编辑牌组与文件夹 ================= -->
-  <div id="modal-edit-deck" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden flex items-center justify-center p-5">
-    <div class="bg-white rounded-3xl max-w-md w-full p-7 shadow-xl border border-sky-100 space-y-5">
+  <div id="modal-edit-deck" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-5">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-xl border border-sky-100 space-y-4 sm:space-y-5">
       <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+        <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
           <i data-lucide="folder-edit" class="w-5 h-5 text-sky-600"></i>
           <span>编辑牌组与文件夹</span>
         </h3>
-        <button onclick="closeModal('modal-edit-deck')" class="text-slate-400 hover:text-slate-600">
+        <button onclick="closeModal('modal-edit-deck')" class="p-1 text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -558,11 +564,11 @@
       <div class="space-y-4">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1.5">牌组名称</label>
-          <input id="edit-deck-name" type="text" placeholder="输入牌组名称" class="w-full px-4 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
+          <input id="edit-deck-name" type="text" placeholder="输入牌组名称" class="w-full px-3.5 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1.5">所属文件夹（可直接修改或点击下方快速选择）</label>
-          <input id="edit-deck-folder" type="text" placeholder="例如：考研、考公、专业课" class="w-full px-4 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
+          <input id="edit-deck-folder" type="text" placeholder="例如：考研、考公、专业课" class="w-full px-3.5 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
           <div id="edit-deck-folder-chips" class="flex flex-wrap gap-2 mt-2.5">
             <!-- 动态生成已有文件夹标签 -->
           </div>
@@ -577,26 +583,26 @@
   </div>
 
   <!-- ================= 弹窗 3：AI 文本批量制卡 ================= -->
-  <div id="modal-batch-import" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden flex items-center justify-center p-5">
-    <div class="bg-white rounded-3xl max-w-2xl w-full p-7 shadow-xl border border-sky-100 space-y-5 max-h-[90vh] flex flex-col">
+  <div id="modal-batch-import" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-5">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-xl border border-sky-100 space-y-4 sm:space-y-5 max-h-[92vh] flex flex-col">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-lg font-bold text-slate-800">AI 文本批量制卡</h3>
-          <p class="text-xs text-slate-500 mt-1">支持 --- 分隔正反面、[F#1#关键词] 挖空、$公式$ 以及 Markdown 语法</p>
+          <h3 class="text-base sm:text-lg font-bold text-slate-800">AI 文本批量制卡</h3>
+          <p class="text-xs text-slate-500 mt-0.5">支持 --- 分隔正反面、[F#1#关键词] 挖空、$公式$ 以及 Markdown 语法</p>
         </div>
-        <button onclick="closeModal('modal-batch-import')" class="text-slate-400 hover:text-slate-600">
+        <button onclick="closeModal('modal-batch-import')" class="p-1 text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">导入目标牌组</label>
-          <select id="import-target-deck" class="w-full px-4 py-2.5 border border-sky-100 rounded-xl text-sm bg-white focus:outline-none focus:border-sky-400"></select>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">导入目标牌组</label>
+          <select id="import-target-deck" class="w-full px-3.5 py-2.5 border border-sky-100 rounded-xl text-sm bg-white focus:outline-none focus:border-sky-400"></select>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">多张卡片分隔符</label>
-          <input id="import-delimiter" type="text" value="!!!" class="w-full px-4 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">多张卡片分隔符</label>
+          <input id="import-delimiter" type="text" value="!!!" class="w-full px-3.5 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
         </div>
       </div>
 
@@ -605,12 +611,12 @@
           <label class="text-xs font-semibold text-slate-700">粘贴卡片文本</label>
           <button onclick="fillSampleImport()" class="text-xs text-sky-600 hover:underline font-medium">填入示例格式</button>
         </div>
-        <textarea id="import-raw-text" rows="8" placeholder="在此粘贴生成好的记忆卡片文本..." class="w-full flex-1 p-4 border border-sky-100 rounded-2xl text-sm font-mono focus:outline-none focus:border-sky-400 resize-none"></textarea>
+        <textarea id="import-raw-text" rows="6" placeholder="在此粘贴生成好的记忆卡片文本..." class="w-full flex-1 p-3.5 border border-sky-100 rounded-2xl text-sm font-mono focus:outline-none focus:border-sky-400 resize-none"></textarea>
       </div>
 
       <div class="flex items-center justify-between pt-2">
         <span id="import-preview-count" class="text-xs text-slate-500">预计识别 0 张卡片</span>
-        <div class="flex items-center gap-2.5">
+        <div class="flex items-center gap-2">
           <button onclick="closeModal('modal-batch-import')" class="px-4 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-100">取消</button>
           <button onclick="executeBatchImport()" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium">确认导入</button>
         </div>
@@ -619,197 +625,68 @@
   </div>
 
   <!-- ================= 弹窗 4：单张卡片编辑（支持文字、挖空与图片输入） ================= -->
-  <div id="modal-edit-card" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden flex items-center justify-center p-5">
-    <div class="bg-white rounded-3xl max-w-2xl w-full p-7 shadow-xl border border-sky-100 space-y-5 max-h-[92vh] flex flex-col">
+  <div id="modal-edit-card" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-5">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-xl border border-sky-100 space-y-4 sm:space-y-5 max-h-[94vh] flex flex-col">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+          <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
             <i data-lucide="edit-3" class="w-5 h-5 text-sky-600"></i>
             <span>编辑记忆卡片</span>
           </h3>
-          <p class="text-xs text-slate-500 mt-1">支持文字、Markdown 公式，可直接点击插入图片或在输入框内 Ctrl+V 粘贴截图</p>
+          <p class="text-xs text-slate-500 mt-0.5">支持文字、公式与拍照/相册图片插入</p>
         </div>
-        <button onclick="closeModal('modal-edit-card')" class="text-slate-400 hover:text-slate-600">
+        <button onclick="closeModal('modal-edit-card')" class="p-1 text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
-      <div class="flex-1 overflow-y-auto space-y-5 pr-1">
+      <div class="flex-1 overflow-y-auto space-y-4 pr-0.5">
         <!-- 正面编辑区 -->
         <div>
-          <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center justify-between mb-1.5 gap-2 flex-wrap">
             <label class="text-xs font-semibold text-slate-700">卡片正面（题目 / 考点）</label>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5">
               <button type="button" onclick="insertClozeTag('edit-card-front')" class="text-xs px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100 font-medium transition">
-                + 选中文字变挖空
+                + 变挖空
               </button>
-              <label class="text-xs px-3 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium cursor-pointer flex items-center gap-1 transition">
+              <label class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium cursor-pointer flex items-center gap-1 transition">
                 <i data-lucide="image-plus" class="w-3.5 h-3.5 text-sky-600"></i>
-                <span>插入图片</span>
+                <span>插图片</span>
                 <input type="file" accept="image/*" onchange="handleCardImageUpload(event, 'edit-card-front')" class="hidden">
               </label>
             </div>
           </div>
-          <textarea id="edit-card-front" rows="3" onpaste="handleCardImagePaste(event, 'edit-card-front')" placeholder="输入卡片正面题目，支持直接粘贴截图..." class="w-full p-3.5 border border-sky-100 rounded-2xl text-sm focus:outline-none focus:border-sky-400"></textarea>
+          <textarea id="edit-card-front" rows="3" onpaste="handleCardImagePaste(event, 'edit-card-front')" placeholder="输入卡片正面题目..." class="w-full p-3 border border-sky-100 rounded-2xl text-sm focus:outline-none focus:border-sky-400"></textarea>
         </div>
 
         <!-- 背面编辑区 -->
         <div>
-          <div class="flex items-center justify-between mb-2">
-            <label class="text-xs font-semibold text-slate-700">卡片背面（详细笔记 / 答案 / 思维导图）</label>
-            <div class="flex items-center gap-2">
+          <div class="flex items-center justify-between mb-1.5 gap-2 flex-wrap">
+            <label class="text-xs font-semibold text-slate-700">卡片背面（详细笔记 / 答案 / 图片）</label>
+            <div class="flex items-center gap-1.5">
               <button type="button" onclick="insertClozeTag('edit-card-back')" class="text-xs px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100 font-medium transition">
-                + 选中文字变挖空
+                + 变挖空
               </button>
-              <label class="text-xs px-3 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium cursor-pointer flex items-center gap-1 transition">
+              <label class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium cursor-pointer flex items-center gap-1 transition">
                 <i data-lucide="image-plus" class="w-3.5 h-3.5 text-sky-600"></i>
-                <span>插入图片</span>
+                <span>插图片</span>
                 <input type="file" accept="image/*" onchange="handleCardImageUpload(event, 'edit-card-back')" class="hidden">
               </label>
             </div>
           </div>
-          <textarea id="edit-card-back" rows="6" onpaste="handleCardImagePaste(event, 'edit-card-back')" placeholder="在此补充考点解析、背诵要点，或点击右上角插入笔记图片 / 直接 Ctrl+V 粘贴截图..." class="w-full p-3.5 border border-sky-100 rounded-2xl text-sm focus:outline-none focus:border-sky-400"></textarea>
+          <textarea id="edit-card-back" rows="5" onpaste="handleCardImagePaste(event, 'edit-card-back')" placeholder="在此补充考点解析、背诵要点，或点击右上角插入笔记照片..." class="w-full p-3 border border-sky-100 rounded-2xl text-sm focus:outline-none focus:border-sky-400"></textarea>
         </div>
 
         <!-- 实时渲染预览区 -->
-        <div class="bg-sky-50/50 rounded-2xl p-4 border border-sky-100">
-          <div class="text-xs font-semibold text-sky-600 mb-2">实时排版与图片预览</div>
-          <div id="edit-card-preview" class="card-markdown text-sm text-slate-700 min-h-[44px]"></div>
-        </div>
-      </div>
-
-      <div class="pt-3 border-t border-sky-100 flex items-center justify-end gap-2.5">
-        <button onclick="closeModal('modal-edit-card')" class="px-4 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-100">取消</button>
-        <button onclick="saveEditedCard()" class="px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium shadow-xs">保存修改</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= 弹窗 2：新建牌组 ================= -->
-  <div id="modal-new-deck" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-slate-800">新建记忆牌组</h3>
-        <button onclick="closeModal('modal-new-deck')" class="text-slate-400 hover:text-slate-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">牌组名称</label>
-          <input id="new-deck-name" type="text" placeholder="例如：申论规范词、高频英语短语" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500">
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">所属文件夹（分类标签）</label>
-          <input id="new-deck-folder" type="text" value="考公" placeholder="例如：考公、考研、编程" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500">
-        </div>
-      </div>
-
-      <div class="pt-2 flex items-center justify-end gap-2">
-        <button onclick="closeModal('modal-new-deck')" class="px-4 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100">取消</button>
-        <button onclick="createDeck()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium">创建牌组</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= 弹窗 2.5：编辑牌组与文件夹 ================= -->
-  <div id="modal-edit-deck" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-          <i data-lucide="folder-edit" class="w-5 h-5 text-emerald-600"></i>
-          <span>编辑牌组与文件夹</span>
-        </h3>
-        <button onclick="closeModal('modal-edit-deck')" class="text-slate-400 hover:text-slate-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">牌组名称</label>
-          <input id="edit-deck-name" type="text" placeholder="输入牌组名称" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500">
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">所属文件夹（可直接修改或点击下方快速选择）</label>
-          <input id="edit-deck-folder" type="text" placeholder="例如：考研、考公、专业课" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500">
-          <div id="edit-deck-folder-chips" class="flex flex-wrap gap-1.5 mt-2">
-            <!-- 动态生成已有文件夹标签 -->
-          </div>
-        </div>
-      </div>
-
-      <div class="pt-2 flex items-center justify-end gap-2">
-        <button onclick="closeModal('modal-edit-deck')" class="px-4 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100">取消</button>
-        <button onclick="saveEditedDeck()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium">保存修改</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= 弹窗 4：单张卡片编辑（支持文字、挖空与图片输入） ================= -->
-  <div id="modal-edit-card" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[92vh] flex flex-col">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-            <i data-lucide="edit-3" class="w-5 h-5 text-emerald-600"></i>
-            <span>编辑记忆卡片</span>
-          </h3>
-          <p class="text-xs text-slate-500 mt-0.5">支持文字、Markdown 公式，可直接点击插入图片或在输入框内 Ctrl+V 粘贴截图</p>
-        </div>
-        <button onclick="closeModal('modal-edit-card')" class="text-slate-400 hover:text-slate-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div class="flex-1 overflow-y-auto space-y-4 pr-1">
-        <!-- 正面编辑区 -->
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label class="text-xs font-semibold text-slate-700">卡片正面（题目 / 考点）</label>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="insertClozeTag('edit-card-front')" class="text-xs px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-medium transition">
-                + 选中文字变挖空
-              </button>
-              <label class="text-xs px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium cursor-pointer flex items-center gap-1 transition">
-                <i data-lucide="image-plus" class="w-3.5 h-3.5 text-sky-600"></i>
-                <span>插入图片</span>
-                <input type="file" accept="image/*" onchange="handleCardImageUpload(event, 'edit-card-front')" class="hidden">
-              </label>
-            </div>
-          </div>
-          <textarea id="edit-card-front" rows="3" onpaste="handleCardImagePaste(event, 'edit-card-front')" placeholder="输入卡片正面题目，支持直接粘贴截图..." class="w-full p-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500"></textarea>
-        </div>
-
-        <!-- 背面编辑区 -->
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label class="text-xs font-semibold text-slate-700">卡片背面（详细笔记 / 答案 / 思维导图）</label>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="insertClozeTag('edit-card-back')" class="text-xs px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-medium transition">
-                + 选中文字变挖空
-              </button>
-              <label class="text-xs px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium cursor-pointer flex items-center gap-1 transition">
-                <i data-lucide="image-plus" class="w-3.5 h-3.5 text-sky-600"></i>
-                <span>插入图片</span>
-                <input type="file" accept="image/*" onchange="handleCardImageUpload(event, 'edit-card-back')" class="hidden">
-              </label>
-            </div>
-          </div>
-          <textarea id="edit-card-back" rows="6" onpaste="handleCardImagePaste(event, 'edit-card-back')" placeholder="在此补充考点解析、背诵要点，或点击右上角插入笔记图片 / 直接 Ctrl+V 粘贴截图..." class="w-full p-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500"></textarea>
-        </div>
-
-        <!-- 实时渲染预览区 -->
-        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
-          <div class="text-xs font-semibold text-slate-400 mb-2">实时排版与图片预览</div>
+        <div class="bg-sky-50/50 rounded-2xl p-3.5 border border-sky-100">
+          <div class="text-xs font-semibold text-sky-600 mb-1.5">实时排版与图片预览</div>
           <div id="edit-card-preview" class="card-markdown text-sm text-slate-700 min-h-[40px]"></div>
         </div>
       </div>
 
-      <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
-        <button onclick="closeModal('modal-edit-card')" class="px-4 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100">取消</button>
-        <button onclick="saveEditedCard()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium shadow-sm">保存修改</button>
+      <div class="pt-3 border-t border-sky-100 flex items-center justify-end gap-2">
+        <button onclick="closeModal('modal-edit-card')" class="px-4 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-100">取消</button>
+        <button onclick="saveEditedCard()" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium shadow-xs">保存修改</button>
       </div>
     </div>
   </div>
@@ -1120,17 +997,22 @@
         if (el) el.classList.add('hidden');
       });
 
-      const target = document.getElementById(`view-${viewName}`);
-      if (target) target.classList.remove('hidden');
+      const activeView = document.getElementById(`view-${viewName}`);
+      if (activeView) activeView.classList.remove('hidden');
 
-      // 更新顶部导航高亮
+      // 更新顶部导航高亮 (桌面端 + 移动端同步高亮)
       ['decks', 'stats', 'guide'].forEach(nav => {
         const btn = document.getElementById(`nav-${nav}`);
-        if (!btn) return;
-        if (nav === viewName) {
-          btn.className = 'px-4 py-2 rounded-xl text-sm font-medium text-sky-700 bg-sky-50 transition';
-        } else {
-          btn.className = 'px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-sky-50/60 transition';
+        if (btn) {
+          btn.className = nav === viewName
+            ? 'px-4 py-2 rounded-xl text-sm font-medium text-sky-700 bg-sky-50 transition'
+            : 'px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-sky-50/60 transition';
+        }
+        const mBtn = document.getElementById(`m-nav-${nav}`);
+        if (mBtn) {
+          mBtn.className = nav === viewName
+            ? 'py-1.5 text-xs font-semibold rounded-lg text-center bg-white shadow-2xs text-sky-700 transition'
+            : 'py-1.5 text-xs font-medium rounded-lg text-center text-slate-600 transition';
         }
       });
 
@@ -1182,7 +1064,7 @@
         container.innerHTML = `
           <div class="p-12 text-center space-y-3">
             <div class="text-slate-400 text-sm">当前分类下暂无牌组</div>
-            <button onclick="openNewDeckModal()" class="px-4 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100 transition">+ 创建一个新牌组</button>
+            <button onclick="openNewDeckModal()" class="px-4 py-2 rounded-xl bg-sky-50 text-sky-700 text-xs font-semibold hover:bg-sky-100 transition">+ 创建一个新牌组</button>
           </div>
         `;
         return;
@@ -1195,14 +1077,20 @@
         const hasTask = dueCount + newCount > 0;
 
         return `
-          <div class="p-5 sm:px-7 sm:py-5 hover:bg-sky-50/40 transition grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5 items-center">
-            <div class="md:col-span-5 flex items-center justify-between md:justify-start gap-3">
-              <div onclick="openDeckDetail('${deck.id}')" class="cursor-pointer group space-y-1">
+          <div class="p-4 sm:px-7 sm:py-5 hover:bg-sky-50/40 transition grid grid-cols-1 md:grid-cols-12 gap-3.5 md:gap-5 items-center">
+            <div class="md:col-span-5 flex items-start justify-between gap-3">
+              <div onclick="openDeckDetail('${deck.id}')" class="cursor-pointer group space-y-1 flex-1 min-w-0">
                 <div class="font-semibold text-base text-slate-800 group-hover:text-sky-600 transition flex items-center gap-2">
-                  <span>${escapeHtml(deck.name)}</span>
+                  <span class="truncate">${escapeHtml(deck.name)}</span>
                 </div>
-                <div class="text-xs text-slate-400 md:hidden">文件夹：${escapeHtml(deck.folder || '默认文件夹')} · 共 ${deckCards.length} 张</div>
+                <div class="text-xs text-slate-400 md:hidden flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-medium">${escapeHtml(deck.folder || '默认文件夹')}</span>
+                  <span>共 ${deckCards.length} 张</span>
+                </div>
               </div>
+              <button onclick="deleteDeck('${deck.id}')" title="删除牌组" class="md:hidden p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
             </div>
 
             <div class="hidden md:block md:col-span-2">
@@ -1211,30 +1099,32 @@
               </span>
             </div>
 
-            <div class="md:col-span-2 flex items-center md:justify-center gap-2.5 text-xs">
-              <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 font-semibold" title="到期复习">复习 ${dueCount}</span>
-              <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold" title="未学习新卡">新卡 ${newCount}</span>
+            <div class="md:col-span-2 flex items-center justify-between md:justify-center gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 font-semibold" title="到期复习">复习 ${dueCount}</span>
+                <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold" title="未学习新卡">新卡 ${newCount}</span>
+              </div>
             </div>
 
             <div class="hidden md:block md:col-span-1 text-center text-sm text-slate-600 font-medium">
               ${deckCards.length}
             </div>
 
-            <div class="md:col-span-2 flex items-center justify-end gap-2">
+            <div class="md:col-span-2 flex items-center justify-end gap-2 pt-1 md:pt-0 border-t border-sky-50 md:border-t-0">
               <button onclick="openEditDeckModal('${deck.id}')" title="编辑牌组名与文件夹" class="p-2 rounded-xl border border-sky-100 bg-white hover:bg-sky-50 text-slate-600 hover:text-sky-600 transition">
                 <i data-lucide="folder-edit" class="w-4 h-4"></i>
               </button>
-              <button onclick="openDeckDetail('${deck.id}')" class="px-3.5 py-2 rounded-xl border border-sky-100 bg-white hover:bg-sky-50 text-slate-600 text-xs font-medium transition">
+              <button onclick="openDeckDetail('${deck.id}')" class="flex-1 md:flex-none px-3.5 py-2 rounded-xl border border-sky-100 bg-white hover:bg-sky-50 text-slate-600 text-xs font-medium text-center transition">
                 管理
               </button>
-              <button onclick="startStudy('${deck.id}')" class="px-4 py-2 rounded-xl ${
+              <button onclick="startStudy('${deck.id}')" class="flex-1 md:flex-none px-4 py-2 rounded-xl ${
                 hasTask
                   ? 'bg-sky-600 hover:bg-sky-700 text-white shadow-2xs'
                   : 'bg-sky-50 hover:bg-sky-100 text-sky-700'
-              } text-xs font-semibold transition">
+              } text-xs font-semibold text-center transition">
                 ${hasTask ? '学习' : '巩固'}
               </button>
-              <button onclick="deleteDeck('${deck.id}')" title="删除牌组" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+              <button onclick="deleteDeck('${deck.id}')" title="删除牌组" class="hidden md:inline-flex p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
                 <i data-lucide="trash-2" class="w-4 h-4"></i>
               </button>
             </div>
@@ -1468,7 +1358,6 @@
     function deleteDeck(deckId) {
       const deck = appData.decks.find(d => d.id === deckId);
       if (!deck) return;
-      // 使用自定义轻量确认逻辑（双击或二次提示，避免原生 confirm）
       const btn = event.currentTarget;
       if (btn.dataset.confirming !== 'true') {
         btn.dataset.confirming = 'true';
