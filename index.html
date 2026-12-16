@@ -1,9 +1,10 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MemoCard - 私人重复记忆卡</title>
+  <title>MemoCard - 私人间隔重复记忆卡</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Noto Sans SC -->
@@ -138,7 +139,7 @@
           </div>
           <div class="flex items-center">
             <span class="font-bold text-base sm:text-lg tracking-tight text-slate-800">MemoCard</span>
-            <span class="inline-block ml-1.5 text-[11px] sm:text-xs px-1.5 sm:px-2 py-0.5 bg-sky-50 text-sky-700 border border-sky-100 rounded-md font-medium">v2.5</span>
+            <span class="inline-block ml-1.5 text-[11px] sm:text-xs px-1.5 sm:px-2 py-0.5 bg-sky-50 text-sky-700 border border-sky-100 rounded-md font-medium">v2.6</span>
           </div>
         </button>
 
@@ -512,68 +513,11 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1.5">Personal Access Token (需 Contents 读写权限)</label>
-          <input id="gh-token" type="password" placeholder="github_pat_xxxxxxxxxxxx" class="w-full px-3.5 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
-        </div>
-      </div>
-
-      <div class="pt-2 flex items-center justify-end gap-2.5">
-        <button onclick="closeModal('modal-github')" class="px-4 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-100">取消</button>
-        <button onclick="saveGithubConfig()" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium">保存配置</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= 弹窗 2：新建牌组 ================= -->
-  <div id="modal-new-deck" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-5">
-    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-xl border border-sky-100 space-y-4 sm:space-y-5">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base sm:text-lg font-bold text-slate-800">新建记忆牌组</h3>
-        <button onclick="closeModal('modal-new-deck')" class="p-1 text-slate-400 hover:text-slate-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div class="space-y-3.5">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">牌组名称</label>
-          <input id="new-deck-name" type="text" placeholder="例如：804大数据技术基础、申论规范词" class="w-full px-3.5 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">所属文件夹（分类标签）</label>
-          <input id="new-deck-folder" type="text" value="考研" placeholder="例如：考研、考公、编程" class="w-full px-3.5 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
-        </div>
-      </div>
-
-      <div class="pt-2 flex items-center justify-end gap-2.5">
-        <button onclick="closeModal('modal-new-deck')" class="px-4 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-100">取消</button>
-        <button onclick="createDeck()" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium">创建牌组</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= 弹窗 2.5：编辑牌组与文件夹 ================= -->
-  <div id="modal-edit-deck" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-5">
-    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-xl border border-sky-100 space-y-4 sm:space-y-5">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
-          <i data-lucide="folder-edit" class="w-5 h-5 text-sky-600"></i>
-          <span>编辑牌组与文件夹</span>
-        </h3>
-        <button onclick="closeModal('modal-edit-deck')" class="p-1 text-slate-400 hover:text-slate-600">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div class="space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">牌组名称</label>
-          <input id="edit-deck-name" type="text" placeholder="输入牌组名称" class="w-full px-3.5 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">所属文件夹（可直接修改或点击下方快速选择）</label>
-          <input id="edit-deck-folder" type="text" placeholder="例如：考研、考公、专业课" class="w-full px-3.5 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
-          <div id="edit-deck-folder-chips" class="flex flex-wrap gap-2 mt-2.5">
-            <!-- 动态生成已有文件夹标签 -->
+          <div class="relative">
+            <input id="gh-token" name="gh_pat_key_field" type="text" autocomplete="off" style="-webkit-text-security: disc;" placeholder="github_pat_xxxxxxxxxxxx" class="w-full pl-3.5 pr-10 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
+            <button type="button" onclick="toggleTokenVisibility()" title="显示/隐藏 Token" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-sky-600">
+              <i id="gh-token-eye" data-lucide="eye" class="w-4 h-4"></i>
+            </button>
           </div>
         </div>
       </div>
@@ -1154,218 +1098,15 @@
       renderDecks();
     }
 
-    // =========================================================================
-    // 5. 背诵复习逻辑与键盘快捷键
-    // =========================================================================
-    function startStudy(deckId) {
-      const deck = appData.decks.find(d => d.id === deckId);
-      if (!deck) return;
-
-      const now = Date.now();
-      const deckCards = appData.cards.filter(c => c.deckId === deckId);
-      if (deckCards.length === 0) {
-        showToast('该牌组内还没有卡片，请先添加或导入卡片', 'warning');
-        return;
-      }
-
-      // 优先取到期复习卡片 + 新卡片
-      let dueAndNew = deckCards.filter(c => c.state === 'new' || c.due <= now);
-      // 如果今日全部学完，用户点击“巩固”，则抽取最多 15 张卡片进行提前复习
-      if (dueAndNew.length === 0) {
-        dueAndNew = [...deckCards].sort((a, b) => a.due - b.due).slice(0, 15);
-        showToast('今日任务已清零，已为你开启自由巩固模式', 'info');
-      }
-
-      studyQueue = dueAndNew;
-      studyIndex = 0;
-      isCardRevealed = false;
-
-      document.getElementById('study-deck-title').textContent = deck.name;
-      document.getElementById('study-card-box').classList.remove('hidden');
-      document.getElementById('study-complete-box').classList.add('hidden');
-
-      switchView('study');
-      renderCurrentStudyCard();
-    }
-
-    function renderCurrentStudyCard() {
-      const total = studyQueue.length;
-      if (studyIndex >= total) {
-        // 全部学习完毕
-        document.getElementById('study-progress-bar').style.width = '100%';
-        document.getElementById('study-progress-text').textContent = `${total} / ${total}`;
-        document.getElementById('study-card-box').classList.add('hidden');
-        document.getElementById('study-complete-box').classList.remove('hidden');
+    function toggleTokenVisibility() {
+      const input = document.getElementById('gh-token');
+      const eye = document.getElementById('gh-token-eye');
+      if (!input) return;
+      const isMasked = input.style.webkitTextSecurity === 'disc';
+      input.style.webkitTextSecurity = isMasked ? 'none' : 'disc';
+      if (eye) {
+        eye.setAttribute('data-lucide', isMasked ? 'eye-off' : 'eye');
         lucide.createIcons();
-        return;
-      }
-
-      const card = studyQueue[studyIndex];
-      isCardRevealed = false;
-
-      // 更新进度条
-      const pct = Math.round((studyIndex / total) * 100);
-      document.getElementById('study-progress-bar').style.width = `${pct}%`;
-      document.getElementById('study-progress-text').textContent = `${studyIndex + 1} / ${total}`;
-
-      // 状态标签
-      const badge = document.getElementById('card-state-badge');
-      if (card.state === 'new') {
-        badge.textContent = '新卡片';
-        badge.className = 'px-2.5 py-1 rounded-lg bg-sky-50 text-sky-600 font-medium';
-      } else if (card.state === 'learning') {
-        badge.textContent = '巩固中';
-        badge.className = 'px-2.5 py-1 rounded-lg bg-amber-50 text-amber-600 font-medium';
-      } else {
-        badge.textContent = `复习中 · 间隔 ${formatIntervalLabel(card.interval)}`;
-        badge.className = 'px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-medium';
-      }
-
-      // 渲染正面（挖空隐藏）
-      document.getElementById('card-front-content').innerHTML = renderCardRichText(card.front, false);
-
-      // 重置背面状态
-      document.getElementById('card-back-wrapper').classList.add('hidden');
-      document.getElementById('study-reveal-actions').classList.remove('hidden');
-      document.getElementById('study-rating-actions').classList.add('hidden');
-    }
-
-    function revealAnswer() {
-      if (isCardRevealed || studyIndex >= studyQueue.length) return;
-      isCardRevealed = true;
-
-      const card = studyQueue[studyIndex];
-      // 揭晓正面的所有挖空
-      document.getElementById('card-front-content').innerHTML = renderCardRichText(card.front, true);
-
-      // 渲染背面解析
-      const backWrapper = document.getElementById('card-back-wrapper');
-      const backContent = document.getElementById('card-back-content');
-      if (card.back && card.back.trim()) {
-        backContent.innerHTML = renderCardRichText(card.back, true);
-        backWrapper.classList.remove('hidden');
-      } else {
-        backWrapper.classList.add('hidden');
-      }
-
-      // 预估四档下一次间隔时间
-      const intervals = previewNextIntervals(card);
-      document.getElementById('rate-time-1').textContent = intervals[1];
-      document.getElementById('rate-time-2').textContent = intervals[2];
-      document.getElementById('rate-time-3').textContent = intervals[3];
-      document.getElementById('rate-time-4').textContent = intervals[4];
-
-      document.getElementById('study-reveal-actions').classList.add('hidden');
-      document.getElementById('study-rating-actions').classList.remove('hidden');
-    }
-
-    function rateCard(rating) {
-      if (!isCardRevealed || studyIndex >= studyQueue.length) return;
-      const card = studyQueue[studyIndex];
-      const nextSchedule = calculateNextSchedule(card, rating);
-
-      // 更新卡片数据
-      const targetIndex = appData.cards.findIndex(c => c.id === card.id);
-      if (targetIndex !== -1) {
-        appData.cards[targetIndex] = { ...appData.cards[targetIndex], ...nextSchedule };
-      }
-
-      // 如果点击“忘记(1)”，把该卡片追加到本轮队列末尾再巩固一次
-      if (rating === 1) {
-        studyQueue.push({ ...card, ...nextSchedule });
-      } else {
-        appData.stats.reviewedToday = (appData.stats.reviewedToday || 0) + 1;
-      }
-
-      saveLocalData();
-      studyIndex++;
-      renderCurrentStudyCard();
-    }
-
-    // 键盘快捷键支持：Space 显示答案，1/2/3/4 评分
-    document.addEventListener('keydown', (e) => {
-      const studyView = document.getElementById('view-study');
-      if (studyView.classList.contains('hidden')) return;
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
-
-      if (e.code === 'Space') {
-        e.preventDefault();
-        if (!isCardRevealed) revealAnswer();
-      } else if (isCardRevealed && ['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(e.code)) {
-        const rating = Number(e.code.replace('Digit', ''));
-        rateCard(rating);
-      }
-    });
-
-    // =========================================================================
-    // 6. 牌组与卡片 CRUD + 批量制卡解析器
-    // =========================================================================
-    function openNewDeckModal() {
-      document.getElementById('new-deck-name').value = '';
-      openModal('modal-new-deck');
-    }
-
-    function createDeck() {
-      const name = document.getElementById('new-deck-name').value.trim();
-      const folder = document.getElementById('new-deck-folder').value.trim() || '默认文件夹';
-      if (!name) {
-        showToast('请输入牌组名称', 'warning');
-        return;
-      }
-
-      const newDeck = {
-        id: 'deck_' + Date.now(),
-        name,
-        folder,
-        createdAt: Date.now()
-      };
-      appData.decks.unshift(newDeck);
-      saveLocalData();
-      closeModal('modal-new-deck');
-      renderDecks();
-      showToast(`牌组「${name}」创建成功`, 'success');
-    }
-
-    function openEditDeckModal(deckId) {
-      const deck = appData.decks.find(d => d.id === deckId);
-      if (!deck) return;
-      editingDeckId = deckId;
-      document.getElementById('edit-deck-name').value = deck.name || '';
-      document.getElementById('edit-deck-folder').value = deck.folder || '默认文件夹';
-
-      const existingFolders = [...new Set(appData.decks.map(d => d.folder || '默认文件夹'))];
-      const chipsEl = document.getElementById('edit-deck-folder-chips');
-      chipsEl.innerHTML = existingFolders.map(f => `
-        <button type="button" onclick="document.getElementById('edit-deck-folder').value = '${escapeHtml(f).replace(/'/g, "\\'")}'" class="text-xs px-3 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 transition">
-          ${escapeHtml(f)}
-        </button>
-      `).join('');
-
-      openModal('modal-edit-deck');
-    }
-
-    function saveEditedDeck() {
-      if (!editingDeckId) return;
-      const deck = appData.decks.find(d => d.id === editingDeckId);
-      if (!deck) return;
-
-      const newName = document.getElementById('edit-deck-name').value.trim();
-      const newFolder = document.getElementById('edit-deck-folder').value.trim() || '默认文件夹';
-      if (!newName) {
-        showToast('牌组名称不能为空', 'warning');
-        return;
-      }
-
-      deck.name = newName;
-      deck.folder = newFolder;
-      saveLocalData();
-      closeModal('modal-edit-deck');
-      showToast('牌组名称与文件夹已更新并自动同步', 'success');
-
-      if (!document.getElementById('view-deck-detail').classList.contains('hidden')) {
-        openDeckDetail(editingDeckId);
-      } else {
-        renderDecks();
       }
     }
 
