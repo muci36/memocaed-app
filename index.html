@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MemoCard - 私人间隔重复记忆卡</title>
+  <title>MemoCard - 私人重复记忆卡</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Noto Sans SC -->
@@ -138,7 +138,7 @@
           </div>
           <div class="flex items-center">
             <span class="font-bold text-base sm:text-lg tracking-tight text-slate-800">MemoCard</span>
-            <span class="inline-block ml-1.5 text-[11px] sm:text-xs px-1.5 sm:px-2 py-0.5 bg-sky-50 text-sky-700 border border-sky-100 rounded-md font-medium">v2.4</span>
+            <span class="inline-block ml-1.5 text-[11px] sm:text-xs px-1.5 sm:px-2 py-0.5 bg-sky-50 text-sky-700 border border-sky-100 rounded-md font-medium">v2.5</span>
           </div>
         </button>
 
@@ -221,8 +221,11 @@
       <!-- 工具栏：搜索、新建牌组、批量导入 -->
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
         <div class="relative flex-1 max-w-md">
-          <i data-lucide="search" class="w-4 h-4 text-sky-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-          <input id="deck-search-input" type="text" oninput="renderDecks()" placeholder="搜索牌组名称或文件夹标签..." class="w-full pl-10 pr-4 py-2.5 sm:py-3 bg-white border border-sky-100 rounded-xl sm:rounded-2xl text-sm focus:outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-500/10 transition shadow-2xs">
+          <i data-lucide="search" class="w-4 h-4 text-sky-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="deck-search-input" name="deck_filter_query" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" readonly onfocus="this.removeAttribute('readonly')" oninput="renderDecks()" placeholder="搜索牌组名称或文件夹标签..." class="w-full pl-10 pr-9 py-2.5 sm:py-3 bg-white border border-sky-100 rounded-xl sm:rounded-2xl text-sm focus:outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-500/10 transition shadow-2xs">
+          <button id="deck-search-clear" type="button" onclick="clearDeckSearch()" title="清空搜索" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-full">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
         </div>
 
         <div class="grid grid-cols-2 sm:flex items-center gap-2.5 sm:gap-3">
@@ -1023,7 +1026,12 @@
 
     function renderDecks() {
       const now = Date.now();
-      const keyword = (document.getElementById('deck-search-input')?.value || '').trim().toLowerCase();
+      const searchInput = document.getElementById('deck-search-input');
+      const clearBtn = document.getElementById('deck-search-clear');
+      const keyword = (searchInput?.value || '').trim().toLowerCase();
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !keyword);
+      }
 
       // 统计全局数量
       let totalDue = 0;
@@ -1137,6 +1145,12 @@
 
     function selectFolder(folder) {
       selectedFolder = folder;
+      renderDecks();
+    }
+
+    function clearDeckSearch() {
+      const searchInput = document.getElementById('deck-search-input');
+      if (searchInput) searchInput.value = '';
       renderDecks();
     }
 
@@ -1970,6 +1984,8 @@
 
     // 页面启动初始化
     window.onload = function () {
+      const searchInput = document.getElementById('deck-search-input');
+      if (searchInput) searchInput.value = '';
       loadLocalData();
       updateSyncBadge();
       renderDecks();
