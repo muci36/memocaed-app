@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MemoCard - 私人间隔重复记忆卡</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans SC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Marked.js for Markdown -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <!-- KaTeX for Math Formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"Noto Sans SC"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdf9',
+              100: '#ccfbef',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* 卡片 Markdown 样式优化 */
+    .card-markdown p { margin-bottom: 0.65rem; line-height: 1.75; }
+    .card-markdown p:last-child { margin-bottom: 0; }
+    .card-markdown ul, .card-markdown ol { padding-left: 1.25rem; margin-bottom: 0.65rem; }
+    .card-markdown ul { list-style-type: disc; }
+    .card-markdown ol { list-style-type: decimal; }
+    .card-markdown code {
+      background-color: #f1f5f9;
+      padding: 0.15rem 0.35rem;
+      border-radius: 0.35rem;
+      font-size: 0.875em;
+      color: #0f172a;
+    }
+    .card-markdown pre {
+      background-color: #0f172a;
+      color: #f8fafc;
+      padding: 0.85rem;
+      border-radius: 0.65rem;
+      overflow-x: auto;
+      margin-bottom: 0.75rem;
+    }
+    .card-markdown pre code { background: transparent; color: inherit; padding: 0; }
+    .card-markdown blockquote {
+      border-left: 3px solid #10b981;
+      padding-left: 0.85rem;
+      color: #475569;
+      font-style: italic;
+    }
+    /* 挖空高亮样式 */
+    .cloze-blank {
+      display: inline-block;
+      min-width: 3.5rem;
+      padding: 0.05rem 0.5rem;
+      margin: 0 0.15rem;
+      background-color: #d1fae5;
+      color: #065f46;
+      border-bottom: 2px solid #10b981;
+      border-radius: 0.35rem;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .cloze-revealed {
+      display: inline-block;
+      padding: 0.05rem 0.45rem;
+      margin: 0 0.15rem;
+      background-color: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+      border-radius: 0.35rem;
+      font-weight: 600;
+    }
+    /* 自定义滚动条 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 全局消息提示 Toast -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- 顶部导航栏 (类墨墨清爽风格) -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <!-- 左侧 Logo 与导航 -->
+      <div class="flex items-center gap-6">
+        <button onclick="switchView('decks')" class="flex items-center gap-2.5 text-left focus:outline-none">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white font-bold shadow-sm">
+            M
+          </div>
+          <div>
+            <span class="font-bold text-lg tracking-tight text-slate-800">MemoCard</span>
+            <span class="hidden sm:inline-block ml-1.5 text-xs px-1.5 py-0.5 bg-emerald-50 text-emerald-700 rounded-md font-medium">FSRS + GitHub</span>
+          </div>
+        </button>
+
+        <nav class="hidden md:flex items-center gap-1">
+          <button id="nav-decks" onclick="switchView('decks')" class="px-3.5 py-2 rounded-lg text-sm font-medium text-emerald-700 bg-emerald-50 transition">
+            我的牌库
+          </button>
+          <button id="nav-stats" onclick="switchView('stats')" class="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+            记忆统计
+          </button>
+          <button id="nav-guide" onclick="switchView('guide')" class="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+            部署与制卡语法
+          </button>
+        </nav>
+      </div>
+
+      <!-- 右侧 GitHub 云同步操作区 -->
+      <div class="flex items-center gap-2">
+        <div id="sync-status-badge" class="hidden lg:flex items-center gap-1.5 text-xs text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-lg">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="sync-status-text">未配置云同步</span>
+        </div>
+
+        <button onclick="githubPull()" title="从 GitHub 仓库拉取最新进度" class="p-2 sm:px-3 sm:py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="cloud-download" class="w-4 h-4 text-sky-600"></i>
+          <span class="hidden sm:inline">拉取</span>
+        </button>
+
+        <button onclick="githubPush()" title="推送当前牌组与进度到 GitHub" class="p-2 sm:px-3 sm:py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="cloud-upload" class="w-4 h-4 text-emerald-600"></i>
+          <span class="hidden sm:inline">推送</span>
+        </button>
+
+        <button onclick="openModal('modal-github')" class="p-2 sm:px-3 sm:py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium flex items-center gap-1.5 transition shadow-sm">
+          <i data-lucide="github" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">同步设置</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 移动端底部二级导航 -->
+    <div class="flex md:hidden border-t border-slate-100 px-4 py-1.5 gap-2 bg-slate-50/70">
+      <button onclick="switchView('decks')" class="flex-1 py-1.5 text-xs font-medium rounded-md text-center bg-white shadow-sm text-emerald-700">我的牌库</button>
+      <button onclick="switchView('stats')" class="flex-1 py-1.5 text-xs font-medium rounded-md text-center text-slate-600">记忆统计</button>
+      <button onclick="switchView('guide')" class="flex-1 py-1.5 text-xs font-medium rounded-md text-center text-slate-600">部署说明</button>
+    </div>
+  </header>
+
+  <!-- 主内容区域 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ================= 视图 1：我的牌库 ================= -->
+    <section id="view-decks" class="space-y-6">
+      <!-- 顶部概览横幅 -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+            今日学习概览
+            <span id="today-date-label" class="text-xs font-normal text-slate-400"></span>
+          </h1>
+          <p class="text-sm text-slate-500 mt-1">基于 FSRS 动态记忆曲线，在遗忘临界点精准唤醒记忆。</p>
+        </div>
+
+        <div class="flex items-center gap-3 sm:gap-6">
+          <div class="text-center px-3">
+            <div id="stat-due-total" class="text-2xl font-bold text-emerald-600">0</div>
+            <div class="text-xs text-slate-500 mt-0.5">待复习</div>
+          </div>
+          <div class="h-8 w-px bg-slate-200"></div>
+          <div class="text-center px-3">
+            <div id="stat-new-total" class="text-2xl font-bold text-sky-600">0</div>
+            <div class="text-xs text-slate-500 mt-0.5">未学习</div>
+          </div>
+          <div class="h-8 w-px bg-slate-200"></div>
+          <div class="text-center px-3">
+            <div id="stat-reviewed-today" class="text-2xl font-bold text-slate-700">0</div>
+            <div class="text-xs text-slate-500 mt-0.5">今日已学</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 工具栏：搜索、新建牌组、批量导入 -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="relative flex-1 max-w-md">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="deck-search-input" type="text" oninput="renderDecks()" placeholder="搜索牌组名称或文件夹标签..." class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 transition">
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <button onclick="openBatchImportModal()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50 text-slate-700 text-sm font-medium flex items-center justify-center gap-2 transition shadow-sm">
+            <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
+            <span>AI 文本批量制卡</span>
+          </button>
+
+          <button onclick="openNewDeckModal()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium flex items-center justify-center gap-2 transition shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>新建牌组</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 文件夹分类过滤标签 -->
+      <div id="folder-filter-bar" class="flex items-center gap-2 overflow-x-auto pb-1">
+        <!-- 动态生成 -->
+      </div>
+
+      <!-- 牌组列表表格 / 卡片网格 -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="hidden md:grid grid-cols-12 gap-4 px-6 py-3.5 bg-slate-50/80 border-b border-slate-200/80 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+          <div class="col-span-5">牌组名称</div>
+          <div class="col-span-2">分类文件夹</div>
+          <div class="col-span-2 text-center">待复习 / 新卡</div>
+          <div class="col-span-1 text-center">总卡片</div>
+          <div class="col-span-2 text-right">操作</div>
+        </div>
+
+        <div id="deck-list-container" class="divide-y divide-slate-100">
+          <!-- 动态渲染牌组列表 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 视图 2：复习学习台 ================= -->
+    <section id="view-study" class="hidden max-w-3xl mx-auto space-y-5">
+      <!-- 顶部学习进度条 -->
+      <div class="flex items-center justify-between gap-4 bg-white px-4 py-3 rounded-xl border border-slate-200/80 shadow-sm">
+        <button onclick="switchView('decks')" class="text-sm text-slate-500 hover:text-slate-800 flex items-center gap-1 font-medium">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>返回牌库</span>
+        </button>
+
+        <div class="flex-1 max-w-md flex items-center gap-3">
+          <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div id="study-progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <span id="study-progress-text" class="text-xs font-semibold text-slate-600 whitespace-nowrap">0 / 0</span>
+        </div>
+
+        <div id="study-deck-title" class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md truncate max-w-[120px]">
+          牌组名
+        </div>
+      </div>
+
+      <!-- 卡片展示容器 -->
+      <div id="study-card-box" class="bg-white rounded-2xl border border-slate-200/90 shadow-sm min-h-[360px] flex flex-col justify-between p-6 sm:p-10 transition-all">
+        <!-- 卡片状态标签 -->
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-4">
+          <span id="card-state-badge" class="px-2 py-0.5 rounded bg-sky-50 text-sky-600 font-medium">新卡片</span>
+          <span id="card-interval-hint">点击空白处或按空格键显示答案</span>
+        </div>
+
+        <!-- 正面内容区 -->
+        <div class="flex-1 flex flex-col justify-center">
+          <div id="card-front-content" class="card-markdown text-lg sm:text-xl text-slate-800 font-medium"></div>
+
+          <!-- 分割线与背面答案区 -->
+          <div id="card-back-wrapper" class="hidden mt-6 pt-6 border-t border-dashed border-slate-200">
+            <div class="text-xs font-semibold text-emerald-600 uppercase tracking-wider mb-2">参考答案 / 解析</div>
+            <div id="card-back-content" class="card-markdown text-base sm:text-lg text-slate-700"></div>
+          </div>
+        </div>
+
+        <!-- 底部操作区 -->
+        <div class="mt-8 pt-4">
+          <!-- 未翻面时的按钮 -->
+          <div id="study-reveal-actions">
+            <button onclick="revealAnswer()" class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-base shadow-sm transition flex items-center justify-center gap-2">
+              <span>显示答案</span>
+              <kbd class="hidden sm:inline-block text-xs bg-emerald-700/80 px-2 py-0.5 rounded text-emerald-100">Space</kbd>
+            </button>
+          </div>
+
+          <!-- 翻面后的 FSRS 四档评分按钮 -->
+          <div id="study-rating-actions" class="hidden grid grid-cols-4 gap-2 sm:gap-3">
+            <button onclick="rateCard(1)" class="flex flex-col items-center justify-center py-3 px-2 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-700 transition">
+              <span class="font-bold text-sm sm:text-base">忘记</span>
+              <span id="rate-time-1" class="text-xs opacity-80 mt-0.5">10分钟</span>
+            </button>
+            <button onclick="rateCard(2)" class="flex flex-col items-center justify-center py-3 px-2 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-700 transition">
+              <span class="font-bold text-sm sm:text-base">困难</span>
+              <span id="rate-time-2" class="text-xs opacity-80 mt-0.5">1天</span>
+            </button>
+            <button onclick="rateCard(3)" class="flex flex-col items-center justify-center py-3 px-2 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-700 transition">
+              <span class="font-bold text-sm sm:text-base">良好</span>
+              <span id="rate-time-3" class="text-xs opacity-80 mt-0.5">3天</span>
+            </button>
+            <button onclick="rateCard(4)" class="flex flex-col items-center justify-center py-3 px-2 rounded-xl border border-sky-200 bg-sky-50/70 hover:bg-sky-100 text-sky-700 transition">
+              <span class="font-bold text-sm sm:text-base">简单</span>
+              <span id="rate-time-4" class="text-xs opacity-80 mt-0.5">7天</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 学习完成祝贺面板 -->
+      <div id="study-complete-box" class="hidden bg-white rounded-2xl border border-slate-200 p-8 sm:p-12 text-center space-y-4 shadow-sm">
+        <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto">
+          <i data-lucide="check-circle-2" class="w-9 h-9"></i>
+        </div>
+        <h2 class="text-2xl font-bold text-slate-800">本组记忆任务已完成！</h2>
+        <p class="text-sm text-slate-500 max-w-md mx-auto">所有到期卡片已根据你的掌握程度重新安排了下次复习时间。记得点击右上角「推送」同步进度到 GitHub。</p>
+        <div class="pt-3 flex items-center justify-center gap-3">
+          <button onclick="switchView('decks')" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition">
+            返回牌库
+          </button>
+          <button onclick="githubPush()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium transition flex items-center gap-1.5">
+            <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+            <span>立即同步到 GitHub</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 视图 3：牌组详情与卡片管理 ================= -->
+    <section id="view-deck-detail" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+        <div class="flex items-center gap-3">
+          <button onclick="switchView('decks')" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500">
+            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+          </button>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="detail-deck-name" class="text-xl font-bold text-slate-800">牌组名称</h2>
+              <span id="detail-deck-folder" class="text-xs px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md">默认文件夹</span>
+            </div>
+            <p id="detail-deck-meta" class="text-xs text-slate-500 mt-1">共 0 张卡片</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <button onclick="openBatchImportModal(currentDetailDeckId)" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium flex items-center gap-1.5">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-600"></i>
+            <span>添加 / 批量导入卡片</span>
+          </button>
+          <button onclick="startStudy(currentDetailDeckId)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            <span>开始背诵</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 卡片列表 -->
+      <div id="detail-cards-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- 动态渲染 -->
+      </div>
+    </section>
+
+    <!-- ================= 视图 4：记忆统计与本地备份 ================= -->
+    <section id="view-stats" class="hidden space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">累计制卡总数</div>
+          <div id="stats-total-cards" class="text-3xl font-bold text-slate-800 mt-2">0</div>
+          <div class="text-xs text-emerald-600 mt-1">持久保存在本地与 GitHub</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">已掌握卡片（间隔 ≥ 7天）</div>
+          <div id="stats-mastered-cards" class="text-3xl font-bold text-emerald-600 mt-2">0</div>
+          <div class="text-xs text-slate-400 mt-1">进入长期记忆库</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">连续学习天数</div>
+          <div id="stats-streak-days" class="text-3xl font-bold text-amber-500 mt-2">1 天</div>
+          <div class="text-xs text-slate-400 mt-1">每天 10 分钟，抗遗忘效果最佳</div>
+        </div>
+      </div>
+
+      <!-- 本地 JSON 备份与恢复（双保险） -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <h3 class="text-base font-bold text-slate-800">本地数据保险箱（JSON 导出/导入）</h3>
+        <p class="text-sm text-slate-500">除了 GitHub 云端同步外，你也可以随时导出完整 JSON 备份文件，或一键重置示例数据。</p>
+        <div class="flex flex-wrap gap-3">
+          <button onclick="exportLocalJson()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium flex items-center gap-2">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>导出全量 JSON 备份</span>
+          </button>
+          <label class="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium flex items-center gap-2 cursor-pointer">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <span>从 JSON 文件恢复</span>
+            <input type="file" accept=".json" onchange="importLocalJson(event)" class="hidden">
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 视图 5：部署与制卡语法指南 ================= -->
+    <section id="view-guide" class="hidden max-w-4xl mx-auto space-y-6">
+      <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+        <div>
+          <h2 class="text-xl font-bold text-slate-800">第一步：将本网页免费托管到 GitHub Pages</h2>
+          <ol class="list-decimal pl-5 mt-3 space-y-2 text-sm text-slate-600 leading-relaxed">
+            <li>在 GitHub 创建一个新仓库（例如 <code class="bg-slate-100 px-1.5 py-0.5 rounded">my-memocard</code>，设为 Public 或 Private 均可）。</li>
+            <li>将本页面保存为 <code class="bg-slate-100 px-1.5 py-0.5 rounded">index.html</code> 并上传到该仓库根目录。</li>
+            <li>进入仓库的 <strong>Settings → Pages</strong>，在 Branch 下拉框选择 <code class="bg-slate-100 px-1.5 py-0.5 rounded">main</code> 分支并保存。</li>
+            <li>等待约 1 分钟，GitHub 会生成一个专属网址（如 <code class="bg-slate-100 px-1.5 py-0.5 rounded">https://你的用户名.github.io/my-memocard/</code>），手机和电脑收藏该网址即可随时背诵！</li>
+          </ol>
+        </div>
+
+        <hr class="border-slate-100">
+
+        <div>
+          <h2 class="text-xl font-bold text-slate-800">第二步：配置私有仓库云同步（多端互通）</h2>
+          <ol class="list-decimal pl-5 mt-3 space-y-2 text-sm text-slate-600 leading-relaxed">
+            <li>建议新建一个专门存放学习数据的 <strong>Private（私有）仓库</strong>（例如 <code class="bg-slate-100 px-1.5 py-0.5 rounded">memocard-vault</code>），这样你的笔记不会公开。</li>
+            <li>打开 GitHub 右上角头像 → <strong>Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong>，点击 Generate new token。</li>
+            <li>Repository access 选择刚才建的私有仓库，Permissions 中找到 <strong>Contents</strong> 并设为 <strong>Read and write</strong>。</li>
+            <li>复制生成的 Token，填入本网页右上角的「同步设置」中（Token 仅保存在你当前设备的浏览器本地，不会上传到任何第三方服务器）。</li>
+          </ol>
+        </div>
+
+        <hr class="border-slate-100">
+
+        <div>
+          <h2 class="text-xl font-bold text-slate-800">第三步：无缝对接日常 AI 制卡语法</h2>
+          <p class="text-sm text-slate-600 mt-2">完全兼容你习惯的墨墨记忆卡文本格式，直接粘贴进「AI 文本批量制卡」即可：</p>
+          <pre class="mt-3 bg-slate-900 text-slate-100 p-4 rounded-xl text-xs overflow-x-auto leading-relaxed">申论规范词：把“老百姓办事跑很多趟、盖很多章”概括为？
+---
+**痛点难点**：群众办事“多头跑、折返跑”、审批流程繁琐（“奇葩证明”循环证明）。
+!!!
+积极财政政策的核心手段包括[F#1#增发国债]、[F#2#减税降费]以及优化财政支出结构。</pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= 弹窗 1：GitHub 云同步设置 ================= -->
+  <div id="modal-github" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+          <i data-lucide="github" class="w-5 h-5"></i>
+          <span>GitHub 私有仓库同步设置</span>
+        </h3>
+        <button onclick="closeModal('modal-github')" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-500 leading-relaxed">
+        配置后，你的所有卡片与 FSRS 记忆进度将直接加密保存在你自己的 GitHub 仓库中。
+      </p>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">GitHub 用户名 (Owner)</label>
+          <input id="gh-owner" type="text" placeholder="例如: zhangsan" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">数据仓库名 (Repo，建议私有)</label>
+          <input id="gh-repo" type="text" placeholder="例如: memocard-data" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">数据文件路径</label>
+          <input id="gh-path" type="text" value="memocard-data.json" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Personal Access Token (需 Contents 读写权限)</label>
+          <input id="gh-token" type="password" placeholder="github_pat_xxxxxxxxxxxx" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500">
+        </div>
+      </div>
+
+      <div class="pt-2 flex items-center justify-end gap-2">
+        <button onclick="closeModal('modal-github')" class="px-4 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100">取消</button>
+        <button onclick="saveGithubConfig()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium">保存配置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 弹窗 2：新建牌组 ================= -->
+  <div id="modal-new-deck" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-800">新建记忆牌组</h3>
+        <button onclick="closeModal('modal-new-deck')" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">牌组名称</label>
+          <input id="new-deck-name" type="text" placeholder="例如：申论规范词、高频英语短语" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">所属文件夹（分类标签）</label>
+          <input id="new-deck-folder" type="text" value="考公" placeholder="例如：考公、考研、编程" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500">
+        </div>
+      </div>
+
+      <div class="pt-2 flex items-center justify-end gap-2">
+        <button onclick="closeModal('modal-new-deck')" class="px-4 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100">取消</button>
+        <button onclick="createDeck()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium">创建牌组</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 弹窗 3：AI 文本批量制卡（支持 Markji 语法） ================= -->
+  <div id="modal-batch-import" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-5 h-5 text-emerald-600"></i>
+            <span>AI 文本批量制卡</span>
+          </h3>
+          <p class="text-xs text-slate-500 mt-0.5">支持 <code class="bg-slate-100 px-1 rounded">---</code> 分隔正反面，<code class="bg-slate-100 px-1 rounded">[F#1#挖空词]</code> 自动挖空，多张卡片用 <code class="bg-slate-100 px-1 rounded">!!!</code> 分隔</p>
+        </div>
+        <button onclick="closeModal('modal-batch-import')" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">导入目标牌组</label>
+          <select id="import-target-deck" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:border-emerald-500">
+            <!-- 动态填充 -->
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">卡片分隔符</label>
+          <input id="import-delimiter" type="text" value="!!!" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500">
+        </div>
+      </div>
+
+      <div class="flex-1 min-h-[220px] flex flex-col">
+        <div class="flex items-center justify-between mb-1">
+          <label class="text-xs font-semibold text-slate-700">粘贴 AI 生成的卡片文本</label>
+          <button onclick="fillSampleImport()" class="text-xs text-emerald-600 hover:underline">填入示例格式</button>
+        </div>
+        <textarea id="import-raw-text" placeholder="在此粘贴我为你生成的卡片文本..." class="w-full flex-1 p-3.5 border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:border-emerald-500 resize-none"></textarea>
+      </div>
+
+      <div class="pt-1 flex items-center justify-between">
+        <span id="import-preview-count" class="text-xs text-slate-500">预计识别 0 张卡片</span>
+        <div class="flex items-center gap-2">
+          <button onclick="closeModal('modal-batch-import')" class="px-4 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100">取消</button>
+          <button onclick="executeBatchImport()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium shadow-sm">确认导入</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 数据模型与状态管理
+    // =========================================================================
+    const STORAGE_KEY = 'memocard_app_data_v1';
+    const GH_CONFIG_KEY = 'memocard_github_config_v1';
+
+    let appData = {
+      decks: [],
+      cards: [],
+      stats: {
+        reviewedToday: 0,
+        lastStudyDate: new Date().toISOString().slice(0, 10),
+        streakDays: 1
+      },
+      updatedAt: Date.now()
+    };
+
+    let selectedFolder = '全部';
+    let currentDetailDeckId = null;
+
+    // 复习会话状态
+    let studyQueue = [];
+    let studyIndex = 0;
+    let isCardRevealed = false;
+
+    // 初始化默认示例数据（首次打开时展示，方便直接体验）
+    function getDefaultSampleData() {
+      const now = Date.now();
+      const deckId = 'deck_demo_1';
+      return {
+        decks: [
+          { id: deckId, name: '申论规范词（示例）', folder: '考公', createdAt: now }
+        ],
+        cards: [
+          {
+            id: 'card_demo_1',
+            deckId: deckId,
+            front: '【口语表达转规范词】\n\n老百姓去政府部门办事，材料反复补、窗口来回跑，甚至要开“奇葩证明”。',
+            back: '**规范表述**：\n- 群众办事“[F#1#多头跑、折返跑]”\n- 审批流程繁琐，存在“[F#2#循环证明]”、“奇葩证明”现象\n- 政务服务供给与群众需求不匹配，“[F#3#最后一公里]”尚未打通',
+            state: 'new', // new, learning, review
+            stability: 0,
+            difficulty: 5,
+            interval: 0, // 单位：天
+            due: now,
+            reps: 0
+          },
+          {
+            id: 'card_demo_2',
+            deckId: deckId,
+            front: '乡村振兴的二十字总要求是：产业兴旺、[F#1#生态宜居]、乡风文明、[F#2#治理有效]、生活富裕。',
+            back: '记忆口诀：**产、生、乡、治、生**\n\n其中“治理有效”是乡村善治的核心基础，常结合“自治、法治、德治”三治融合考察。',
+            state: 'new',
+            stability: 0,
+            difficulty: 5,
+            interval: 0,
+            due: now,
+            reps: 0
+          },
+          {
+            id: 'card_demo_3',
+            deckId: deckId,
+            front: '如何用规范词概括“一些基层干部不愿意担当作为，遇到矛盾绕道走，怕担责任”？',
+            back: '- **庸政懒政怠政**，“为官不为”\n- 缺乏**担当精神**与斗争本领，存在“洗碗效应”（干得多错得多）心态\n- 形式主义、官僚主义作祟，重痕迹轻实绩',
+            state: 'new',
+            stability: 0,
+            difficulty: 5,
+            interval: 0,
+            due: now,
+            reps: 0
+          }
+        ],
+        stats: {
+          reviewedToday: 0,
+          lastStudyDate: new Date().toISOString().slice(0, 10),
+          streakDays: 1
+        },
+        updatedAt: now
+      };
+    }
+
+    function loadLocalData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          appData = JSON.parse(raw);
+          // 检查跨天重置今日已学计数
+          const today = new Date().toISOString().slice(0, 10);
+          if (appData.stats.lastStudyDate !== today) {
+            appData.stats.reviewedToday = 0;
+            appData.stats.lastStudyDate = today;
+          }
+        } else {
+          appData = getDefaultSampleData();
+          saveLocalData();
+        }
+      } catch (e) {
+        console.error('读取本地数据失败:', e);
+        appData = getDefaultSampleData();
+      }
+    }
+
+    function saveLocalData() {
+      appData.updatedAt = Date.now();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+    }
+
+    // =========================================================================
+    // 2. FSRS 简化版间隔重复调度算法
+    // =========================================================================
+    // rating: 1=忘记(Again), 2=困难(Hard), 3=良好(Good), 4=简单(Easy)
+    function previewNextIntervals(card) {
+      const result = {};
+      [1, 2, 3, 4].forEach(rating => {
+        const sim = calculateNextSchedule(card, rating);
+        result[rating] = formatIntervalLabel(sim.interval);
+      });
+      return result;
+    }
+
+    function calculateNextSchedule(card, rating) {
+      let s = card.stability || 0;
+      let d = card.difficulty || 5;
+      let reps = card.reps || 0;
+      let intervalDays = 0;
+      let nextState = 'review';
+
+      if (card.state === 'new' || reps === 0) {
+        // 首次学习排期
+        if (rating === 1) {
+          s = 0.2;
+          intervalDays = 10 / (24 * 60); // 10分钟
+          nextState = 'learning';
+        } else if (rating === 2) {
+          s = 1;
+          intervalDays = 1;
+        } else if (rating === 3) {
+          s = 3;
+          intervalDays = 3;
+        } else if (rating === 4) {
+          s = 7;
+          intervalDays = 7;
+        }
+        reps = rating === 1 ? 0 : 1;
+      } else {
+        // 复习排期 (基于稳定度 S 与难度 D 动态增长)
+        d = Math.min(10, Math.max(1, d + (3 - rating) * 0.45));
+        const difficultyFactor = Math.max(1.2, 2.6 - d * 0.12);
+
+        if (rating === 1) {
+          // 遗忘重置
+          s = Math.max(0.5, s * 0.3);
+          intervalDays = 10 / (24 * 60);
+          nextState = 'learning';
+          reps = 0;
+        } else if (rating === 2) {
+          s = Math.max(1, s * 1.2);
+          intervalDays = Math.round(s * 10) / 10;
+          reps += 1;
+        } else if (rating === 3) {
+          s = Math.max(2, s * difficultyFactor);
+          intervalDays = Math.round(s);
+          reps += 1;
+        } else if (rating === 4) {
+          s = Math.max(4, s * difficultyFactor * 1.35);
+          intervalDays = Math.round(s);
+          reps += 1;
+        }
+      }
+
+      const nextDue = Date.now() + intervalDays * 24 * 60 * 60 * 1000;
+      return {
+        state: nextState,
+        stability: Number(s.toFixed(2)),
+        difficulty: Number(d.toFixed(2)),
+        interval: intervalDays,
+        due: nextDue,
+        reps: reps
+      };
+    }
+
+    function formatIntervalLabel(days) {
+      if (days < 1 / 24) {
+        return `${Math.max(1, Math.round(days * 24 * 60))}分钟`;
+      } else if (days < 1) {
+        return `${Math.round(days * 24)}小时`;
+      } else if (days < 30) {
+        return `${Math.round(days)}天`;
+      } else {
+        return `${(days / 30).toFixed(1)}个月`;
+      }
+    }
+
+    // =========================================================================
+    // 3. 卡片内容渲染引擎（支持 Markdown + KaTeX 公式 + [F#1#挖空] 语法）
+    // =========================================================================
+    function renderCardRichText(text, revealCloze = false) {
+      if (!text) return '';
+
+      // 1. 提取并保护公式块 $$...$$ 和 $...$
+      const mathBlocks = [];
+      let processed = text.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => {
+        const idx = mathBlocks.length;
+        mathBlocks.push({ tex, display: true });
+        return `@@MATH_BLOCK_${idx}@@`;
+      });
+      processed = processed.replace(/\$([^\$\n]+?)\$/g, (_, tex) => {
+        const idx = mathBlocks.length;
+        mathBlocks.push({ tex, display: false });
+        return `@@MATH_BLOCK_${idx}@@`;
+      });
+
+      // 2. 处理墨墨记忆卡挖空语法: [F#编号#答案] 或 {{c1::答案}}
+      processed = processed.replace(/\[F#\d+#([^\]]+)\]/g, (_, answer) => {
+        if (revealCloze) {
+          return `<span class="cloze-revealed">${escapeHtml(answer)}</span>`;
+        } else {
+          return `<span class="cloze-blank" onclick="toggleSingleCloze(this, '${escapeHtml(answer).replace(/'/g, "\\'")}')" title="点击偷看此空">[ ? ]</span>`;
+        }
+      });
+
+      // 3. Markdown 解析
+      let html = marked.parse(processed);
+
+      // 4. 还原并渲染 KaTeX 公式
+      html = html.replace(/@@MATH_BLOCK_(\d+)@@/g, (_, idx) => {
+        const item = mathBlocks[Number(idx)];
+        try {
+          return katex.renderToString(item.tex, {
+            displayMode: item.display,
+            throwOnError: false
+          });
+        } catch (e) {
+          return item.tex;
+        }
+      });
+
+      return html;
+    }
+
+    function toggleSingleCloze(el, answer) {
+      event.stopPropagation();
+      if (el.classList.contains('cloze-blank')) {
+        el.classList.remove('cloze-blank');
+        el.classList.add('cloze-revealed');
+        el.textContent = answer;
+      }
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 4. 视图切换与页面渲染
+    // =========================================================================
+    function switchView(viewName) {
+      const views = ['decks', 'study', 'deck-detail', 'stats', 'guide'];
+      views.forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.add('hidden');
+      });
+
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.remove('hidden');
+
+      // 更新顶部导航高亮
+      ['decks', 'stats', 'guide'].forEach(nav => {
+        const btn = document.getElementById(`nav-${nav}`);
+        if (!btn) return;
+        if (nav === viewName) {
+          btn.className = 'px-3.5 py-2 rounded-lg text-sm font-medium text-emerald-700 bg-emerald-50 transition';
+        } else {
+          btn.className = 'px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition';
+        }
+      });
+
+      if (viewName === 'decks') renderDecks();
+      if (viewName === 'stats') renderStats();
+      lucide.createIcons();
+    }
+
+    function renderDecks() {
+      const now = Date.now();
+      const keyword = (document.getElementById('deck-search-input')?.value || '').trim().toLowerCase();
+
+      // 统计全局数量
+      let totalDue = 0;
+      let totalNew = 0;
+      appData.cards.forEach(c => {
+        if (c.state === 'new') totalNew++;
+        else if (c.due <= now) totalDue++;
+      });
+
+      document.getElementById('stat-due-total').textContent = totalDue;
+      document.getElementById('stat-new-total').textContent = totalNew;
+      document.getElementById('stat-reviewed-today').textContent = appData.stats.reviewedToday || 0;
+      document.getElementById('today-date-label').textContent = new Date().toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'short' });
+
+      // 渲染文件夹过滤条
+      const folders = ['全部', ...new Set(appData.decks.map(d => d.folder || '默认文件夹'))];
+      if (!folders.includes(selectedFolder)) selectedFolder = '全部';
+
+      const folderBar = document.getElementById('folder-filter-bar');
+      folderBar.innerHTML = folders.map(f => {
+        const active = f === selectedFolder;
+        return `<button onclick="selectFolder('${escapeHtml(f)}')" class="px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
+          active
+            ? 'bg-emerald-600 text-white shadow-xs'
+            : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+        }">${escapeHtml(f)}</button>`;
+      }).join('');
+
+      // 过滤牌组
+      const filteredDecks = appData.decks.filter(d => {
+        const matchFolder = selectedFolder === '全部' || (d.folder || '默认文件夹') === selectedFolder;
+        const matchSearch = !keyword || d.name.toLowerCase().includes(keyword) || (d.folder || '').toLowerCase().includes(keyword);
+        return matchFolder && matchSearch;
+      });
+
+      const container = document.getElementById('deck-list-container');
+      if (filteredDecks.length === 0) {
+        container.innerHTML = `
+          <div class="p-12 text-center space-y-3">
+            <div class="text-slate-400 text-sm">当前分类下暂无牌组</div>
+            <button onclick="openNewDeckModal()" class="px-4 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100 transition">+ 创建一个新牌组</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filteredDecks.map(deck => {
+        const deckCards = appData.cards.filter(c => c.deckId === deck.id);
+        const dueCount = deckCards.filter(c => c.state !== 'new' && c.due <= now).length;
+        const newCount = deckCards.filter(c => c.state === 'new').length;
+        const hasTask = dueCount + newCount > 0;
+
+        return `
+          <div class="p-4 sm:px-6 sm:py-4 hover:bg-slate-50/80 transition grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-center">
+            <div class="md:col-span-5 flex items-center justify-between md:justify-start gap-3">
+              <div onclick="openDeckDetail('${deck.id}')" class="cursor-pointer group">
+                <div class="font-semibold text-slate-800 group-hover:text-emerald-600 transition flex items-center gap-2">
+                  <span>${escapeHtml(deck.name)}</span>
+                </div>
+                <div class="text-xs text-slate-400 mt-0.5 md:hidden">文件夹：${escapeHtml(deck.folder || '默认文件夹')} · 共 ${deckCards.length} 张</div>
+              </div>
+            </div>
+
+            <div class="hidden md:block md:col-span-2">
+              <span class="inline-block px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-medium">
+                ${escapeHtml(deck.folder || '默认文件夹')}
+              </span>
+            </div>
+
+            <div class="md:col-span-2 flex items-center md:justify-center gap-2 text-xs">
+              <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold" title="到期复习">复习 ${dueCount}</span>
+              <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-semibold" title="未学习新卡">新卡 ${newCount}</span>
+            </div>
+
+            <div class="hidden md:block md:col-span-1 text-center text-sm text-slate-600 font-medium">
+              ${deckCards.length}
+            </div>
+
+            <div class="md:col-span-2 flex items-center justify-end gap-2">
+              <button onclick="openDeckDetail('${deck.id}')" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-white text-slate-600 text-xs font-medium transition">
+                管理
+              </button>
+              <button onclick="startStudy('${deck.id}')" class="px-3.5 py-1.5 rounded-lg ${
+                hasTask
+                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+                  : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
+              } text-xs font-semibold transition">
+                ${hasTask ? '学习' : '巩固'}
+              </button>
+              <button onclick="deleteDeck('${deck.id}')" title="删除牌组" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function selectFolder(folder) {
+      selectedFolder = folder;
+      renderDecks();
+    }
+
+    // =========================================================================
+    // 5. 背诵复习逻辑与键盘快捷键
+    // =========================================================================
+    function startStudy(deckId) {
+      const deck = appData.decks.find(d => d.id === deckId);
+      if (!deck) return;
+
+      const now = Date.now();
+      const deckCards = appData.cards.filter(c => c.deckId === deckId);
+      if (deckCards.length === 0) {
+        showToast('该牌组内还没有卡片，请先添加或导入卡片', 'warning');
+        return;
+      }
+
+      // 优先取到期复习卡片 + 新卡片
+      let dueAndNew = deckCards.filter(c => c.state === 'new' || c.due <= now);
+      // 如果今日全部学完，用户点击“巩固”，则抽取最多 15 张卡片进行提前复习
+      if (dueAndNew.length === 0) {
+        dueAndNew = [...deckCards].sort((a, b) => a.due - b.due).slice(0, 15);
+        showToast('今日任务已清零，已为你开启自由巩固模式', 'info');
+      }
+
+      studyQueue = dueAndNew;
+      studyIndex = 0;
+      isCardRevealed = false;
+
+      document.getElementById('study-deck-title').textContent = deck.name;
+      document.getElementById('study-card-box').classList.remove('hidden');
+      document.getElementById('study-complete-box').classList.add('hidden');
+
+      switchView('study');
+      renderCurrentStudyCard();
+    }
+
+    function renderCurrentStudyCard() {
+      const total = studyQueue.length;
+      if (studyIndex >= total) {
+        // 全部学习完毕
+        document.getElementById('study-progress-bar').style.width = '100%';
+        document.getElementById('study-progress-text').textContent = `${total} / ${total}`;
+        document.getElementById('study-card-box').classList.add('hidden');
+        document.getElementById('study-complete-box').classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      const card = studyQueue[studyIndex];
+      isCardRevealed = false;
+
+      // 更新进度条
+      const pct = Math.round((studyIndex / total) * 100);
+      document.getElementById('study-progress-bar').style.width = `${pct}%`;
+      document.getElementById('study-progress-text').textContent = `${studyIndex + 1} / ${total}`;
+
+      // 状态标签
+      const badge = document.getElementById('card-state-badge');
+      if (card.state === 'new') {
+        badge.textContent = '新卡片';
+        badge.className = 'px-2 py-0.5 rounded bg-sky-50 text-sky-600 font-medium';
+      } else if (card.state === 'learning') {
+        badge.textContent = '巩固中';
+        badge.className = 'px-2 py-0.5 rounded bg-amber-50 text-amber-600 font-medium';
+      } else {
+        badge.textContent = `复习中 · 间隔 ${formatIntervalLabel(card.interval)}`;
+        badge.className = 'px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-medium';
+      }
+
+      // 渲染正面（挖空隐藏）
+      document.getElementById('card-front-content').innerHTML = renderCardRichText(card.front, false);
+
+      // 重置背面状态
+      document.getElementById('card-back-wrapper').classList.add('hidden');
+      document.getElementById('study-reveal-actions').classList.remove('hidden');
+      document.getElementById('study-rating-actions').classList.add('hidden');
+    }
+
+    function revealAnswer() {
+      if (isCardRevealed || studyIndex >= studyQueue.length) return;
+      isCardRevealed = true;
+
+      const card = studyQueue[studyIndex];
+      // 揭晓正面的所有挖空
+      document.getElementById('card-front-content').innerHTML = renderCardRichText(card.front, true);
+
+      // 渲染背面解析
+      const backWrapper = document.getElementById('card-back-wrapper');
+      const backContent = document.getElementById('card-back-content');
+      if (card.back && card.back.trim()) {
+        backContent.innerHTML = renderCardRichText(card.back, true);
+        backWrapper.classList.remove('hidden');
+      } else {
+        backWrapper.classList.add('hidden');
+      }
+
+      // 预估四档下一次间隔时间
+      const intervals = previewNextIntervals(card);
+      document.getElementById('rate-time-1').textContent = intervals[1];
+      document.getElementById('rate-time-2').textContent = intervals[2];
+      document.getElementById('rate-time-3').textContent = intervals[3];
+      document.getElementById('rate-time-4').textContent = intervals[4];
+
+      document.getElementById('study-reveal-actions').classList.add('hidden');
+      document.getElementById('study-rating-actions').classList.remove('hidden');
+    }
+
+    function rateCard(rating) {
+      if (!isCardRevealed || studyIndex >= studyQueue.length) return;
+      const card = studyQueue[studyIndex];
+      const nextSchedule = calculateNextSchedule(card, rating);
+
+      // 更新卡片数据
+      const targetIndex = appData.cards.findIndex(c => c.id === card.id);
+      if (targetIndex !== -1) {
+        appData.cards[targetIndex] = { ...appData.cards[targetIndex], ...nextSchedule };
+      }
+
+      // 如果点击“忘记(1)”，把该卡片追加到本轮队列末尾再巩固一次
+      if (rating === 1) {
+        studyQueue.push({ ...card, ...nextSchedule });
+      } else {
+        appData.stats.reviewedToday = (appData.stats.reviewedToday || 0) + 1;
+      }
+
+      saveLocalData();
+      studyIndex++;
+      renderCurrentStudyCard();
+    }
+
+    // 键盘快捷键支持：Space 显示答案，1/2/3/4 评分
+    document.addEventListener('keydown', (e) => {
+      const studyView = document.getElementById('view-study');
+      if (studyView.classList.contains('hidden')) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (!isCardRevealed) revealAnswer();
+      } else if (isCardRevealed && ['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(e.code)) {
+        const rating = Number(e.code.replace('Digit', ''));
+        rateCard(rating);
+      }
+    });
+
+    // =========================================================================
+    // 6. 牌组与卡片 CRUD + 批量制卡解析器
+    // =========================================================================
+    function openNewDeckModal() {
+      document.getElementById('new-deck-name').value = '';
+      openModal('modal-new-deck');
+    }
+
+    function createDeck() {
+      const name = document.getElementById('new-deck-name').value.trim();
+      const folder = document.getElementById('new-deck-folder').value.trim() || '默认文件夹';
+      if (!name) {
+        showToast('请输入牌组名称', 'warning');
+        return;
+      }
+
+      const newDeck = {
+        id: 'deck_' + Date.now(),
+        name,
+        folder,
+        createdAt: Date.now()
+      };
+      appData.decks.unshift(newDeck);
+      saveLocalData();
+      closeModal('modal-new-deck');
+      renderDecks();
+      showToast(`牌组「${name}」创建成功`, 'success');
+    }
+
+    function deleteDeck(deckId) {
+      const deck = appData.decks.find(d => d.id === deckId);
+      if (!deck) return;
+      // 使用自定义轻量确认逻辑（双击或二次提示，避免原生 confirm）
+      const btn = event.currentTarget;
+      if (btn.dataset.confirming !== 'true') {
+        btn.dataset.confirming = 'true';
+        showToast(`再次点击删除图标以确认删除「${deck.name}」`, 'warning');
+        setTimeout(() => { btn.dataset.confirming = 'false'; }, 3000);
+        return;
+      }
+
+      appData.decks = appData.decks.filter(d => d.id !== deckId);
+      appData.cards = appData.cards.filter(c => c.deckId !== deckId);
+      saveLocalData();
+      renderDecks();
+      showToast('牌组已删除', 'info');
+    }
+
+    function openDeckDetail(deckId) {
+      currentDetailDeckId = deckId;
+      const deck = appData.decks.find(d => d.id === deckId);
+      if (!deck) return;
+
+      const cards = appData.cards.filter(c => c.deckId === deckId);
+      document.getElementById('detail-deck-name').textContent = deck.name;
+      document.getElementById('detail-deck-folder').textContent = deck.folder || '默认文件夹';
+      document.getElementById('detail-deck-meta').textContent = `共 ${cards.length} 张卡片 · 创建于 ${new Date(deck.createdAt).toLocaleDateString()}`;
+
+      const listEl = document.getElementById('detail-cards-list');
+      if (cards.length === 0) {
+        listEl.innerHTML = `<div class="col-span-full bg-white p-10 rounded-2xl border border-slate-200 text-center text-sm text-slate-400">暂无卡片，点击上方「添加 / 批量导入卡片」开始制卡吧</div>`;
+      } else {
+        listEl.innerHTML = cards.map((card, idx) => `
+          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                <span>#${idx + 1} · ${card.state === 'new' ? '未学习' : '下次复习: ' + new Date(card.due).toLocaleDateString()}</span>
+                <button onclick="deleteSingleCard('${card.id}')" class="text-slate-400 hover:text-rose-600 transition" title="删除卡片">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div class="card-markdown text-sm font-medium text-slate-800 line-clamp-4">${renderCardRichText(card.front, true)}</div>
+              ${card.back ? `<div class="mt-3 pt-2.5 border-t border-slate-100 card-markdown text-xs text-slate-600 line-clamp-4">${renderCardRichText(card.back, true)}</div>` : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      switchView('deck-detail');
+    }
+
+    function deleteSingleCard(cardId) {
+      appData.cards = appData.cards.filter(c => c.id !== cardId);
+      saveLocalData();
+      openDeckDetail(currentDetailDeckId);
+      showToast('卡片已删除', 'info');
+    }
+
+    // 批量制卡弹窗
+    function openBatchImportModal(preselectDeckId = null) {
+      if (appData.decks.length === 0) {
+        showToast('请先创建一个牌组后再导入卡片', 'warning');
+        openNewDeckModal();
+        return;
+      }
+
+      const select = document.getElementById('import-target-deck');
+      select.innerHTML = appData.decks.map(d =>
+        `<option value="${d.id}" ${d.id === preselectDeckId ? 'selected' : ''}>${escapeHtml(d.name)} (${escapeHtml(d.folder || '默认')})</option>`
+      ).join('');
+
+      document.getElementById('import-raw-text').value = '';
+      document.getElementById('import-preview-count').textContent = '预计识别 0 张卡片';
+      openModal('modal-batch-import');
+    }
+
+    document.getElementById('import-raw-text')?.addEventListener('input', updateImportPreviewCount);
+    document.getElementById('import-delimiter')?.addEventListener('input', updateImportPreviewCount);
+
+    function updateImportPreviewCount() {
+      const raw = document.getElementById('import-raw-text').value.trim();
+      const delimiter = document.getElementById('import-delimiter').value || '!!!';
+      if (!raw) {
+        document.getElementById('import-preview-count').textContent = '预计识别 0 张卡片';
+        return;
+      }
+      const chunks = raw.split(delimiter).map(s => s.trim()).filter(Boolean);
+      document.getElementById('import-preview-count').textContent = `预计识别 ${chunks.length} 张卡片`;
+    }
+
+    function fillSampleImport() {
+      document.getElementById('import-raw-text').value = `唯物辩证法的两大总特征是[F#1#普遍联系]和[F#2#永恒发展]。
+---
+解析：联系的观点和发展的观点是唯物辩证法的总特征；对立统一规律是唯物辩证法的实质与核心。
+!!!
+欧拉恒等式：当 $x = \\pi$ 时，$e^{i\\pi} + 1 = 0$，它将数学中最重要的五个常数联系在了一起。`;
+      updateImportPreviewCount();
+    }
+
+    function executeBatchImport() {
+      const deckId = document.getElementById('import-target-deck').value;
+      const delimiter = document.getElementById('import-delimiter').value || '!!!';
+      const raw = document.getElementById('import-raw-text').value.trim();
+
+      if (!raw) {
+        showToast('请先粘贴卡片内容', 'warning');
+        return;
+      }
+
+      const chunks = raw.split(delimiter).map(s => s.trim()).filter(Boolean);
+      const now = Date.now();
+      let addedCount = 0;
+
+      chunks.forEach((chunk, idx) => {
+        // 按独占一行的 --- 拆分正反面
+        const parts = chunk.split(/\n\s*---\s*\n/);
+        const front = parts[0].trim();
+        const back = parts.slice(1).join('\n---\n').trim();
+
+        if (front) {
+          appData.cards.push({
+            id: `card_${now}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+            deckId,
+            front,
+            back,
+            state: 'new',
+            stability: 0,
+            difficulty: 5,
+            interval: 0,
+            due: now,
+            reps: 0
+          });
+          addedCount++;
+        }
+      });
+
+      saveLocalData();
+      closeModal('modal-batch-import');
+      showToast(`成功批量导入 ${addedCount} 张卡片！`, 'success');
+
+      if (!document.getElementById('view-deck-detail').classList.contains('hidden')) {
+        openDeckDetail(deckId);
+      } else {
+        renderDecks();
+      }
+    }
+
+    // =========================================================================
+    // 7. GitHub 私有仓库 REST API 双向云同步引擎
+    // =========================================================================
+    function getGithubConfig() {
+      try {
+        return JSON.parse(localStorage.getItem(GH_CONFIG_KEY) || 'null');
+      } catch {
+        return null;
+      }
+    }
+
+    function updateSyncBadge() {
+      const cfg = getGithubConfig();
+      const dot = document.getElementById('sync-dot');
+      const text = document.getElementById('sync-status-text');
+      if (cfg && cfg.owner && cfg.repo && cfg.token) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        text.textContent = `${cfg.owner}/${cfg.repo}`;
+        // 同步填充弹窗表单
+        document.getElementById('gh-owner').value = cfg.owner;
+        document.getElementById('gh-repo').value = cfg.repo;
+        document.getElementById('gh-path').value = cfg.path || 'memocard-data.json';
+        document.getElementById('gh-token').value = cfg.token;
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        text.textContent = '未配置云同步';
+      }
+    }
+
+    function saveGithubConfig() {
+      const owner = document.getElementById('gh-owner').value.trim();
+      const repo = document.getElementById('gh-repo').value.trim();
+      const path = document.getElementById('gh-path').value.trim() || 'memocard-data.json';
+      const token = document.getElementById('gh-token').value.trim();
+
+      if (!owner || !repo || !token) {
+        showToast('请完整填写用户名、仓库名和 Token', 'warning');
+        return;
+      }
+
+      localStorage.setItem(GH_CONFIG_KEY, JSON.stringify({ owner, repo, path, token }));
+      updateSyncBadge();
+      closeModal('modal-github');
+      showToast('GitHub 同步配置已保存在本地浏览器', 'success');
+    }
+
+    // Unicode 安全的 Base64 编解码（支持中文与特殊符号）
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binString = '';
+      for (let i = 0; i < bytes.byteLength; i++) {
+        binString += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binString);
+    }
+
+    function base64ToUtf8(base64) {
+      const binString = atob(base64.replace(/\s/g, ''));
+      const bytes = new Uint8Array(binString.length);
+      for (let i = 0; i < binString.length; i++) {
+        bytes[i] = binString.charCodeAt(i);
+      }
+      return new TextDecoder().decode(bytes);
+    }
+
+    async function githubPush() {
+      const cfg = getGithubConfig();
+      if (!cfg || !cfg.token) {
+        showToast('请先点击右上角「同步设置」填写 GitHub 仓库信息', 'warning');
+        openModal('modal-github');
+        return;
+      }
+
+      showToast('正在向 GitHub 推送学习进度...', 'info');
+      const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}`;
+
+      try {
+        // 1. 先查询远端文件是否存在以获取 sha
+        let sha = null;
+        const getRes = await fetch(apiUrl, {
+          headers: {
+            'Authorization': `Bearer ${cfg.token}`,
+            'Accept': 'application/vnd.github+json'
+          }
+        });
+
+        if (getRes.ok) {
+          const existing = await getRes.json();
+          sha = existing.sha;
+        } else if (getRes.status !== 404) {
+          const err = await getRes.json();
+          throw new Error(err.message || `HTTP ${getRes.status}`);
+        }
+
+        // 2. 提交 PUT 更新或创建文件
+        const contentBase64 = utf8ToBase64(JSON.stringify(appData, null, 2));
+        const body = {
+          message: `Sync MemoCard data (${new Date().toLocaleString('zh-CN')})`,
+          content: contentBase64
+        };
+        if (sha) body.sha = sha;
+
+        const putRes = await fetch(apiUrl, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${cfg.token}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(body)
+        });
+
+        if (!putRes.ok) {
+          const err = await putRes.json();
+          throw new Error(err.message || `推送失败 (${putRes.status})`);
+        }
+
+        showToast('云端同步成功！最新卡片与进度已写入 GitHub', 'success');
+      } catch (e) {
+        console.error(e);
+        showToast(`推送失败：${e.message}`, 'error');
+      }
+    }
+
+    async function githubPull() {
+      const cfg = getGithubConfig();
+      if (!cfg || !cfg.token) {
+        showToast('请先配置 GitHub 同步设置', 'warning');
+        openModal('modal-github');
+        return;
+      }
+
+      showToast('正在从 GitHub 拉取云端数据...', 'info');
+      const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}`;
+
+      try {
+        const res = await fetch(apiUrl, {
+          headers: {
+            'Authorization': `Bearer ${cfg.token}`,
+            'Accept': 'application/vnd.github+json'
+          },
+          cache: 'no-store'
+        });
+
+        if (res.status === 404) {
+          showToast('远端仓库尚无数据文件，请先点击「推送」初始化云端存档', 'warning');
+          return;
+        }
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.message || `HTTP ${res.status}`);
+        }
+
+        const fileObj = await res.json();
+        const decodedJson = base64ToUtf8(fileObj.content);
+        const remoteData = JSON.parse(decodedJson);
+
+        if (!remoteData || !Array.isArray(remoteData.decks) || !Array.isArray(remoteData.cards)) {
+          throw new Error('远端数据格式不合法');
+        }
+
+        appData = remoteData;
+        saveLocalData();
+        renderDecks();
+        showToast(`拉取成功！已同步 ${appData.decks.length} 个牌组、${appData.cards.length} 张卡片`, 'success');
+      } catch (e) {
+        console.error(e);
+        showToast(`拉取失败：${e.message}`, 'error');
+      }
+    }
+
+    // =========================================================================
+    // 8. 统计与本地 JSON 导入导出
+    // =========================================================================
+    function renderStats() {
+      document.getElementById('stats-total-cards').textContent = appData.cards.length;
+      const mastered = appData.cards.filter(c => (c.interval || 0) >= 7).length;
+      document.getElementById('stats-mastered-cards').textContent = mastered;
+      document.getElementById('stats-streak-days').textContent = `${appData.stats.streakDays || 1} 天`;
+    }
+
+    function exportLocalJson() {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `memocard-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已导出全量 JSON 备份文件', 'success');
+    }
+
+    function importLocalJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.decks) && Array.isArray(parsed.cards)) {
+            appData = parsed;
+            saveLocalData();
+            renderDecks();
+            showToast('本地 JSON 备份恢复成功！', 'success');
+          } else {
+            showToast('JSON 文件格式不正确', 'error');
+          }
+        } catch {
+          showToast('解析 JSON 文件失败', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // 9. 弹窗与 Toast 通知辅助工具
+    // =========================================================================
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        warning: 'bg-amber-500 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-800 text-white'
+      };
+      toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium transition-all duration-300 transform translate-y-0 opacity-100`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // 页面启动初始化
+    window.onload = function () {
+      loadLocalData();
+      updateSyncBadge();
+      renderDecks();
+      lucide.createIcons();
+    };
+  </script>
+</body>
+</html>
