@@ -572,6 +572,8 @@
     // =========================================================================
     const STORAGE_KEY = 'memocard_app_data_v1';
     const GH_CONFIG_KEY = 'memocard_github_config_v1';
+    let autoPushTimer = null;
+    let isSyncing = false;
 
     let appData = {
       decks: [],
@@ -652,15 +654,16 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           appData = JSON.parse(raw);
-          // 检查跨天重置今日已学计数
           const today = new Date().toISOString().slice(0, 10);
-          if (appData.stats.lastStudyDate !== today) {
+          if (appData.stats && appData.stats.lastStudyDate !== today) {
             appData.stats.reviewedToday = 0;
             appData.stats.lastStudyDate = today;
+            appData.stats.streakDays = (appData.stats.streakDays || 1) + 1;
+            saveLocalData(false);
           }
         } else {
           appData = getDefaultSampleData();
-          saveLocalData();
+          saveLocalData(false);
         }
       } catch (e) {
         console.error('读取本地数据失败:', e);
@@ -668,9 +671,43 @@
       }
     }
 
-    function saveLocalData() {
+    function saveLocalData(triggerAutoPush = true) {
       appData.updatedAt = Date.now();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      if (triggerAutoPush) {
+        scheduleAutoPush();
+      }
+    }
+
+    // 防抖自动推送：操作停止 2.5 秒后自动静默同步到云端
+    function scheduleAutoPush() {
+      const cfg = getGithubConfig();
+      if (!cfg || !cfg.token) return;
+
+      setSyncIndicator('pending', '等待自动同步...');
+      if (autoPushTimer) clearTimeout(autoPushTimer);
+      autoPushTimer = setTimeout(() => {
+        githubPush(true); // silent = true 静默同步不弹窗打扰
+      }, 2500);
+    }
+
+    function setSyncIndicator(state, label) {
+      const dot = document.getElementById('sync-dot');
+      const text = document.getElementById('sync-status-text');
+      if (!dot || !text) return;
+
+      if (state === 'syncing') {
+        dot.className = 'w-2 h-2 rounded-full bg-sky-500 animate-ping';
+      } else if (state === 'pending') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      } else if (state === 'ok') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+      } else if (state === 'error') {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+      }
+      text.textContent = label;
     }
 
     // =========================================================================
@@ -1323,7 +1360,8 @@
       localStorage.setItem(GH_CONFIG_KEY, JSON.stringify({ owner, repo, path, token }));
       updateSyncBadge();
       closeModal('modal-github');
-      showToast('GitHub 同步配置已保存在本地浏览器', 'success');
+      showToast('配置已保存，正在自动连接云端同步...', 'success');
+      autoSyncOnStartup();
     }
 
     // Unicode 安全的 Base64 编解码（支持中文与特殊符号）
@@ -1345,15 +1383,21 @@
       return new TextDecoder().decode(bytes);
     }
 
-    async function githubPush() {
+    async function githubPush(silent = false) {
       const cfg = getGithubConfig();
       if (!cfg || !cfg.token) {
-        showToast('请先点击右上角「同步设置」填写 GitHub 仓库信息', 'warning');
-        openModal('modal-github');
+        if (!silent) {
+          showToast('请先点击右上角「同步设置」填写 GitHub 仓库信息', 'warning');
+          openModal('modal-github');
+        }
         return;
       }
 
-      showToast('正在向 GitHub 推送学习进度...', 'info');
+      if (isSyncing) return;
+      isSyncing = true;
+      setSyncIndicator('syncing', '正在同步...');
+      if (!silent) showToast('正在向 GitHub 推送学习进度...', 'info');
+
       const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}`;
 
       try {
@@ -1363,7 +1407,8 @@
           headers: {
             'Authorization': `Bearer ${cfg.token}`,
             'Accept': 'application/vnd.github+json'
-          }
+          },
+          cache: 'no-store'
         });
 
         if (getRes.ok) {
@@ -1377,7 +1422,7 @@
         // 2. 提交 PUT 更新或创建文件
         const contentBase64 = utf8ToBase64(JSON.stringify(appData, null, 2));
         const body = {
-          message: `Sync MemoCard data (${new Date().toLocaleString('zh-CN')})`,
+          message: `Auto-sync MemoCard (${new Date().toLocaleString('zh-CN')})`,
           content: contentBase64
         };
         if (sha) body.sha = sha;
@@ -1397,22 +1442,33 @@
           throw new Error(err.message || `推送失败 (${putRes.status})`);
         }
 
-        showToast('云端同步成功！最新卡片与进度已写入 GitHub', 'success');
+        const timeStr = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+        setSyncIndicator('ok', `已自动同步 (${timeStr})`);
+        if (!silent) showToast('云端同步成功！最新卡片与进度已写入 GitHub', 'success');
       } catch (e) {
         console.error(e);
-        showToast(`推送失败：${e.message}`, 'error');
+        setSyncIndicator('error', '同步失败，请检查网络');
+        if (!silent) showToast(`推送失败：${e.message}`, 'error');
+      } finally {
+        isSyncing = false;
       }
     }
 
-    async function githubPull() {
+    async function githubPull(silent = false) {
       const cfg = getGithubConfig();
       if (!cfg || !cfg.token) {
-        showToast('请先配置 GitHub 同步设置', 'warning');
-        openModal('modal-github');
+        if (!silent) {
+          showToast('请先配置 GitHub 同步设置', 'warning');
+          openModal('modal-github');
+        }
         return;
       }
 
-      showToast('正在从 GitHub 拉取云端数据...', 'info');
+      if (isSyncing) return;
+      isSyncing = true;
+      setSyncIndicator('syncing', '检查云端更新...');
+      if (!silent) showToast('正在从 GitHub 拉取云端数据...', 'info');
+
       const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}`;
 
       try {
@@ -1425,7 +1481,10 @@
         });
 
         if (res.status === 404) {
-          showToast('远端仓库尚无数据文件，请先点击「推送」初始化云端存档', 'warning');
+          setSyncIndicator('ok', '云端尚未初始化');
+          if (!silent) showToast('远端仓库尚无数据文件，正在为你自动创建云端存档...', 'info');
+          isSyncing = false;
+          await githubPush(silent);
           return;
         }
         if (!res.ok) {
@@ -1441,13 +1500,39 @@
           throw new Error('远端数据格式不合法');
         }
 
+        // 静默启动同步时，对比时间戳：只有云端比本地新（或本地只有初始示例数据）才覆盖
+        const isLocalOnlyDemo = appData.decks.length === 1 && appData.decks[0].id === 'deck_demo_1';
+        if (silent && !isLocalOnlyDemo && (appData.updatedAt || 0) >= (remoteData.updatedAt || 0)) {
+          setSyncIndicator('ok', '已是最新进度');
+          return;
+        }
+
         appData = remoteData;
-        saveLocalData();
+        // 保存到本地但不触发反向推送
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
         renderDecks();
-        showToast(`拉取成功！已同步 ${appData.decks.length} 个牌组、${appData.cards.length} 张卡片`, 'success');
+
+        const timeStr = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+        setSyncIndicator('ok', `已自动同步 (${timeStr})`);
+        if (!silent) {
+          showToast(`拉取成功！已同步 ${appData.decks.length} 个牌组、${appData.cards.length} 张卡片`, 'success');
+        } else {
+          showToast('已自动从云端同步最新学习进度', 'info');
+        }
       } catch (e) {
         console.error(e);
-        showToast(`拉取失败：${e.message}`, 'error');
+        setSyncIndicator('error', '云端连接异常');
+        if (!silent) showToast(`拉取失败：${e.message}`, 'error');
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    // 页面启动或切回前台时自动拉取最新数据
+    async function autoSyncOnStartup() {
+      const cfg = getGithubConfig();
+      if (cfg && cfg.token) {
+        await githubPull(true);
       }
     }
 
@@ -1531,7 +1616,16 @@
       updateSyncBadge();
       renderDecks();
       lucide.createIcons();
+      // 启动时自动从 GitHub 拉取最新进度
+      autoSyncOnStartup();
     };
+
+    // 当从手机后台切回网页时，自动检查是否有新卡片或新进度
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        autoSyncOnStartup();
+      }
+    });
   </script>
 </body>
 </html>
