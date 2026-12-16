@@ -129,7 +129,7 @@
           </div>
           <div>
             <span class="font-bold text-lg tracking-tight text-slate-800">MemoCard</span>
-            <span class="hidden sm:inline-block ml-1.5 text-xs px-1.5 py-0.5 bg-emerald-50 text-emerald-700 rounded-md font-medium">FSRS + GitHub</span>
+            <span class="inline-block ml-1.5 text-xs px-1.5 py-0.5 bg-emerald-50 text-emerald-700 rounded-md font-medium">v2.1</span>
           </div>
         </button>
 
@@ -366,9 +366,13 @@
         </div>
 
         <div class="flex items-center gap-2.5">
+          <button onclick="openCreateSingleCardModal()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-sm font-medium flex items-center gap-1.5 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>新增单卡</span>
+          </button>
           <button onclick="openBatchImportModal(currentDetailDeckId)" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium flex items-center gap-1.5">
-            <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-600"></i>
-            <span>添加 / 批量导入卡片</span>
+            <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
+            <span>批量导入</span>
           </button>
           <button onclick="startStudy(currentDetailDeckId)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium flex items-center gap-1.5 shadow-sm">
             <i data-lucide="play" class="w-4 h-4"></i>
@@ -1282,7 +1286,7 @@
 
       const listEl = document.getElementById('detail-cards-list');
       if (cards.length === 0) {
-        listEl.innerHTML = `<div class="col-span-full bg-white p-10 rounded-2xl border border-slate-200 text-center text-sm text-slate-400">暂无卡片，点击上方「添加 / 批量导入卡片」开始制卡吧</div>`;
+        listEl.innerHTML = `<div class="col-span-full bg-white p-10 rounded-2xl border border-slate-200 text-center text-sm text-slate-400">暂无卡片，点击上方「新增单卡」或「批量导入」开始制卡吧</div>`;
       } else {
         listEl.innerHTML = cards.map((card, idx) => `
           <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between gap-3">
@@ -1290,17 +1294,17 @@
               <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
                 <span>#${idx + 1} · ${card.state === 'new' ? '未学习' : '下次复习: ' + new Date(card.due).toLocaleDateString()}</span>
                 <div class="flex items-center gap-2">
-                  <button onclick="openEditCardModal('${card.id}')" class="text-slate-500 hover:text-emerald-600 flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-emerald-50 transition" title="编辑文字或添加图片">
+                  <button onclick="openEditCardModal('${card.id}')" class="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-medium flex items-center gap-1 px-2.5 py-1 rounded-lg transition" title="编辑文字或添加图片">
                     <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
                     <span>编辑</span>
                   </button>
-                  <button onclick="deleteSingleCard('${card.id}')" class="text-slate-400 hover:text-rose-600 p-0.5 rounded hover:bg-rose-50 transition" title="删除卡片">
+                  <button onclick="deleteSingleCard('${card.id}')" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 transition" title="删除卡片">
                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                   </button>
                 </div>
               </div>
               <div class="card-markdown text-sm font-medium text-slate-800 line-clamp-4">${renderCardRichText(card.front, true)}</div>
-              ${card.back ? `<div class="mt-3 pt-2.5 border-t border-slate-100 card-markdown text-xs text-slate-600 line-clamp-4">${renderCardRichText(card.back, true)}</div>` : `<div class="mt-3 pt-2.5 border-t border-dashed border-slate-100 text-xs text-slate-400 italic">暂无背面内容，点击右上角「编辑」补充文字或图片</div>`}
+              ${card.back ? `<div class="mt-3 pt-2.5 border-t border-slate-100 card-markdown text-xs text-slate-600 line-clamp-4">${renderCardRichText(card.back, true)}</div>` : `<div class="mt-3 pt-2.5 border-t border-dashed border-slate-100 text-xs text-slate-400 italic">暂无背面内容，点击右上角绿色「编辑」补充文字或图片</div>`}
             </div>
           </div>
         `).join('');
@@ -1319,6 +1323,15 @@
     // =========================================================================
     // 单张卡片编辑与图片压缩处理（支持文件上传与剪贴板粘贴）
     // =========================================================================
+    function openCreateSingleCardModal() {
+      if (!currentDetailDeckId) return;
+      editingCardId = 'NEW_CARD';
+      document.getElementById('edit-card-front').value = '';
+      document.getElementById('edit-card-back').value = '';
+      updateEditCardPreview();
+      openModal('modal-edit-card');
+    }
+
     function openEditCardModal(cardId) {
       const card = appData.cards.find(c => c.id === cardId);
       if (!card) return;
@@ -1433,39 +1446,44 @@
         return;
       }
 
-      const idx = appData.cards.findIndex(c => c.id === editingCardId);
-      if (idx !== -1) {
-        appData.cards[idx].front = front;
-        appData.cards[idx].back = back;
-      }
+      if (editingCardId === 'NEW_CARD') {
+        appData.cards.push({
+          id: `card_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          deckId: currentDetailDeckId,
+          front,
+          back,
+          state: 'new',
+          stability: 0,
+          difficulty: 5,
+          interval: 0,
+          due: Date.now(),
+          reps: 0
+        });
+      } else {
+        const idx = appData.cards.findIndex(c => c.id === editingCardId);
+        if (idx !== -1) {
+          appData.cards[idx].front = front;
+          appData.cards[idx].back = back;
+        }
 
-      // 如果正在背诵界面，同步更新当前队列卡片并立即刷新画面
-      const qIdx = studyQueue.findIndex(c => c.id === editingCardId);
-      if (qIdx !== -1) {
-        studyQueue[qIdx].front = front;
-        studyQueue[qIdx].back = back;
+        // 如果正在背诵界面，同步更新当前队列卡片并立即刷新画面
+        const qIdx = studyQueue.findIndex(c => c.id === editingCardId);
+        if (qIdx !== -1) {
+          studyQueue[qIdx].front = front;
+          studyQueue[qIdx].back = back;
+        }
       }
 
       saveLocalData();
       closeModal('modal-edit-card');
-      showToast('卡片内容已更新并自动同步', 'success');
+      showToast(editingCardId === 'NEW_CARD' ? '新卡片已添加并自动同步' : '卡片内容已更新并自动同步', 'success');
 
       if (!document.getElementById('view-study').classList.contains('hidden')) {
-        if (isCardRevealed) {
-          document.getElementById('card-front-content').innerHTML = renderCardRichText(front, true);
-          const backWrapper = document.getElementById('card-back-wrapper');
-          const backContent = document.getElementById('card-back-content');
-          if (back) {
-            backContent.innerHTML = renderCardRichText(back, true);
-            backWrapper.classList.remove('hidden');
-          } else {
-            backWrapper.classList.add('hidden');
-          }
-        } else {
-          renderCurrentStudyCard();
-        }
+        renderCurrentStudyCard();
       } else if (!document.getElementById('view-deck-detail').classList.contains('hidden')) {
         openDeckDetail(currentDetailDeckId);
+      } else {
+        renderDecks();
       }
     }
 
