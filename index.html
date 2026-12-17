@@ -2298,113 +2298,179 @@
   </script>
 <script>
   (function () {
-    // 1. 自动在牌组详情页右上角插入「分享链接」按钮（无需手动改 HTML）
-    function injectShareButton() {
-      if (document.getElementById('auto-share-deck-btn')) return;
-      const splitBtn = document.querySelector('button[onclick*="autoSplitDeckCards"]');
-      if (!splitBtn || !splitBtn.parentElement) return;
+    // 1. 自动在顶部导航栏右上角插入「分享全站」按钮（无需手动改原 HTML）
+    function injectSiteShareButton() {
+      if (document.getElementById('auto-share-site-btn')) return;
+      const syncBtn = document.querySelector('button[onclick*="modal-github"]');
+      if (!syncBtn || !syncBtn.parentElement) return;
 
       const btn = document.createElement('button');
-      btn.id = 'auto-share-deck-btn';
+      btn.id = 'auto-share-site-btn';
       btn.type = 'button';
-      btn.title = '生成只读分享链接，对方打开仅可观看';
-      btn.className = 'px-3 sm:px-4 py-2.5 rounded-xl sm:rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs sm:text-sm font-medium flex items-center justify-center gap-1 transition';
-      btn.innerHTML = '<i data-lucide="share-2" class="w-4 h-4"></i><span>分享链接</span>';
-      btn.onclick = function () { copyShareDeckLink(currentDetailDeckId); };
-      splitBtn.parentElement.insertBefore(btn, splitBtn);
+      btn.title = '生成整个网站的只读分享链接（所有牌组）';
+      btn.className = 'px-2.5 py-2 sm:px-3.5 sm:py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition';
+      btn.innerHTML = '<i data-lucide="share-2" class="w-4 h-4"></i><span class="hidden sm:inline">分享全站</span>';
+      btn.onclick = copyShareEntireSiteLink;
+      syncBtn.parentElement.insertBefore(btn, syncBtn);
       if (window.lucide) lucide.createIcons();
     }
 
-    // 页面加载完成后自动挂载按钮
-    window.addEventListener('DOMContentLoaded', injectShareButton);
-    window.addEventListener('load', injectShareButton);
-    setTimeout(injectShareButton, 500);
+    window.addEventListener('DOMContentLoaded', injectSiteShareButton);
+    window.addEventListener('load', injectSiteShareButton);
+    setTimeout(injectSiteShareButton, 500);
 
-    // 2. 优先检查是否是只读分享链接 (#share=...)
+    // 2. 优先检查是否是全站只读分享链接 (#site=...)
     const hash = window.location.hash || '';
-    if (!hash.startsWith('#share=')) return;
+    if (!hash.startsWith('#site=')) return;
+
     try {
-      const encoded = decodeURIComponent(hash.slice(7));
-      const data = JSON.parse(base64ToUtf8(encoded));
-      if (!data || !Array.isArray(data.k)) return;
+      const encoded = decodeURIComponent(hash.slice(6));
+      const siteData = JSON.parse(base64ToUtf8(encoded));
+      if (!siteData || !Array.isArray(siteData.d) || !Array.isArray(siteData.c)) return;
 
-      const header = document.querySelector('header');
-      if (header) {
-        header.innerHTML = `
-          <div class="max-w-4xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white font-bold shadow-sm text-sm shrink-0">M</div>
-              <span class="font-bold text-base text-slate-800 truncate">${escapeHtml(data.n || '共享牌组')}</span>
-              <span class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 font-medium shrink-0">只读观看</span>
-            </div>
-            <span class="text-xs text-slate-500 shrink-0">共 ${data.k.length} 张</span>
-          </div>
-        `;
-      }
-
-      const main = document.querySelector('main');
-      if (main) {
-        main.className = 'flex-1 max-w-4xl w-full mx-auto px-3.5 sm:px-6 py-5 sm:py-8 space-y-4';
-        main.innerHTML = `
-          <div class="bg-sky-50/80 border border-sky-100 rounded-2xl p-3.5 text-xs text-sky-800 flex items-center justify-between gap-2">
-            <span>你正在浏览好友分享的牌组（<b>${escapeHtml(data.c || '默认分类')}</b>），点击任意卡片即可查看答案。</span>
-            <button onclick="toggleAllSharedAnswers()" class="px-3 py-1.5 rounded-xl bg-white border border-sky-200 text-sky-700 font-medium hover:bg-sky-100 shrink-0 transition">
-              全部展开/收起
-            </button>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            ${data.k.map((card, idx) => `
-              <div onclick="this.querySelector('.shared-back').classList.toggle('hidden')" class="bg-white rounded-2xl sm:rounded-3xl border border-sky-100 p-5 shadow-2xs hover:border-sky-300 cursor-pointer transition space-y-3">
-                <div class="flex items-center justify-between text-[11px] text-slate-400">
-                  <span>#${idx + 1}</span>
-                  <span class="text-sky-600 font-medium">点击显示/隐藏答案</span>
-                </div>
-                <div class="card-markdown text-sm sm:text-base font-medium text-slate-800 leading-relaxed">${renderCardRichText(card.f || '', true)}</div>
-                <div class="shared-back hidden pt-3.5 border-t border-dashed border-sky-200">
-                  <div class="text-[11px] font-semibold text-sky-600 mb-1.5">答案 / 解析</div>
-                  <div class="card-markdown text-xs sm:text-sm text-slate-600 leading-relaxed">${card.b ? renderCardRichText(card.b, true) : '<span class="italic text-slate-400">暂无背面内容</span>'}</div>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        `;
-      }
-      if (window.lucide) lucide.createIcons();
+      window.__sharedSiteData = siteData;
+      window.__sharedSelectedFolder = '全部';
+      renderSharedSiteHeader();
+      renderSharedSiteHome();
     } catch (e) {
-      console.error('解析分享链接失败:', e);
+      console.error('解析全站分享链接失败:', e);
     }
   })();
 
-  function copyShareDeckLink(deckId) {
-    const deck = appData.decks.find(d => d.id === deckId);
-    if (!deck) return;
-    const cards = appData.cards
-      .filter(c => c.deckId === deckId)
-      .map(c => ({ f: c.front, b: c.back || '' }));
-
-    if (cards.length === 0) {
-      showToast('当前牌组为空，无法生成分享链接', 'warning');
+  function copyShareEntireSiteLink() {
+    if (!appData || !Array.isArray(appData.decks) || appData.decks.length === 0) {
+      showToast('当前网站暂无牌组可分享', 'warning');
       return;
     }
 
     try {
-      const payload = { n: deck.name, c: deck.folder || '默认分类', k: cards };
+      // 打包整个网站的所有牌组与卡片（不包含 GitHub Token 等私密信息）
+      const payload = {
+        d: appData.decks.map(deck => ({ id: deck.id, n: deck.name, f: deck.folder || '默认文件夹' })),
+        c: appData.cards.map(card => ({ d: card.deckId, f: card.front, b: card.back || '' }))
+      };
+
       const encoded = encodeURIComponent(utf8ToBase64(JSON.stringify(payload)));
       const baseUrl = window.location.href.split('#')[0].split('?')[0];
-      const shareUrl = `${baseUrl}#share=${encoded}`;
+      const shareUrl = `${baseUrl}#site=${encoded}`;
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(shareUrl).then(() => {
-          showToast(`已复制「${deck.name}」的只读分享链接！（共 ${cards.length} 张）`, 'success');
+          showToast(`已复制全站只读分享链接！（共 ${payload.d.length} 个牌组，${payload.c.length} 张卡片）`, 'success');
         }).catch(() => {
-          prompt('请手动复制下方的只读分享链接：', shareUrl);
+          prompt('请手动复制下方的全站只读分享链接：', shareUrl);
         });
       } else {
-        prompt('请手动复制下方的只读分享链接：', shareUrl);
+        prompt('请手动复制下方的全站只读分享链接：', shareUrl);
       }
     } catch (e) {
-      showToast('生成分享链接失败，可能卡片包含过多大图', 'error');
+      console.error(e);
+      showToast('生成全站分享链接失败，可能卡片包含过多大图导致链接过长', 'error');
     }
+  }
+
+  function renderSharedSiteHeader() {
+    const header = document.querySelector('header');
+    if (!header) return;
+    const data = window.__sharedSiteData;
+    header.innerHTML = `
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="renderSharedSiteHome()">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white font-bold shadow-sm text-sm shrink-0">M</div>
+          <span class="font-bold text-base text-slate-800 truncate">MemoCard</span>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 font-medium shrink-0">只读分享版</span>
+        </div>
+        <span class="text-xs text-slate-500 shrink-0">${data.d.length} 个牌组 · ${data.c.length} 张卡</span>
+      </div>
+    `;
+  }
+
+  function renderSharedSiteHome() {
+    const main = document.querySelector('main');
+    const data = window.__sharedSiteData;
+    if (!main || !data) return;
+
+    const folders = ['全部', ...new Set(data.d.map(d => d.f || '默认文件夹'))];
+    const activeFolder = window.__sharedSelectedFolder || '全部';
+    const filteredDecks = data.d.filter(d => activeFolder === '全部' || (d.f || '默认文件夹') === activeFolder);
+
+    main.className = 'flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-6 py-5 sm:py-8 space-y-5';
+    main.innerHTML = `
+      <div class="bg-sky-50/80 border border-sky-100 rounded-2xl p-4 text-xs sm:text-sm text-sky-800 flex items-center justify-between gap-2">
+        <span>欢迎浏览好友分享的 <b>MemoCard</b> 学习库（仅支持观看与翻看答案，无法修改）。</span>
+      </div>
+
+      <div class="flex items-center gap-2 overflow-x-auto pb-1">
+        ${folders.map(f => `
+          <button onclick="window.__sharedSelectedFolder='${escapeHtml(f).replace(/'/g, "\\'")}';renderSharedSiteHome();" class="px-4 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition ${f === activeFolder ? 'bg-sky-600 text-white shadow-2xs' : 'bg-white border border-sky-100 text-slate-600 hover:bg-sky-50'}">
+            ${escapeHtml(f)}
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+        ${filteredDecks.map(deck => {
+          const count = data.c.filter(c => c.d === deck.id).length;
+          return `
+            <div onclick="renderSharedSiteDeck('${deck.id}')" class="bg-white rounded-2xl sm:rounded-3xl border border-sky-100 p-5 shadow-2xs hover:border-sky-300 cursor-pointer transition flex flex-col justify-between gap-4">
+              <div class="space-y-2">
+                <span class="inline-block px-2.5 py-0.5 rounded-lg bg-sky-50 text-sky-700 text-[11px] font-medium">${escapeHtml(deck.f || '默认文件夹')}</span>
+                <h3 class="font-bold text-base text-slate-800">${escapeHtml(deck.n)}</h3>
+              </div>
+              <div class="flex items-center justify-between text-xs text-slate-500 pt-3 border-t border-sky-50">
+                <span>共 ${count} 张卡片</span>
+                <span class="text-sky-600 font-semibold">点击观看 →</span>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+    if (window.lucide) lucide.createIcons();
+  }
+
+  function renderSharedSiteDeck(deckId) {
+    const main = document.querySelector('main');
+    const data = window.__sharedSiteData;
+    const deck = data.d.find(d => d.id === deckId);
+    if (!main || !deck) return;
+
+    const cards = data.c.filter(c => c.d === deckId);
+    main.className = 'flex-1 max-w-4xl w-full mx-auto px-3.5 sm:px-6 py-5 sm:py-8 space-y-4';
+    main.innerHTML = `
+      <div class="bg-white rounded-2xl sm:rounded-3xl border border-sky-100 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-2xs">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="renderSharedSiteHome()" class="p-2 rounded-xl hover:bg-sky-50 text-slate-600 flex items-center gap-1 text-xs font-medium shrink-0">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>返回</span>
+          </button>
+          <div class="min-w-0">
+            <h2 class="font-bold text-base sm:text-lg text-slate-800 truncate">${escapeHtml(deck.n)}</h2>
+            <p class="text-[11px] text-slate-500">${escapeHtml(deck.f || '默认文件夹')} · 共 ${cards.length} 张</p >
+          </div>
+        </div>
+        <button onclick="toggleAllSharedAnswers()" class="px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 text-xs font-medium hover:bg-sky-100 shrink-0 transition">
+          全部展开/收起
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ${cards.map((card, idx) => `
+          <div onclick="this.querySelector('.shared-back').classList.toggle('hidden')" class="bg-white rounded-2xl sm:rounded-3xl border border-sky-100 p-5 shadow-2xs hover:border-sky-300 cursor-pointer transition space-y-3">
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span>#${idx + 1}</span>
+              <span class="text-sky-600 font-medium">点击显示/隐藏答案</span>
+            </div>
+            <div class="card-markdown text-sm sm:text-base font-medium text-slate-800 leading-relaxed">${renderCardRichText(card.f || '', true)}</div>
+            <div class="shared-back hidden pt-3.5 border-t border-dashed border-sky-200">
+              <div class="text-[11px] font-semibold text-sky-600 mb-1.5">答案 / 解析</div>
+              <div class="card-markdown text-xs sm:text-sm text-slate-600 leading-relaxed">${card.b ? renderCardRichText(card.b, true) : '<span class="italic text-slate-400">暂无背面内容</span>'}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    if (window.lucide) lucide.createIcons();
   }
 
   function toggleAllSharedAnswers() {
