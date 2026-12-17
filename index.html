@@ -138,7 +138,7 @@
           </div>
           <div class="flex items-center">
             <span class="font-bold text-base sm:text-lg tracking-tight text-slate-800">MemoCard</span>
-            <span class="inline-block ml-1.5 text-[11px] sm:text-xs px-1.5 sm:px-2 py-0.5 bg-sky-50 text-sky-700 border border-sky-100 rounded-md font-medium">v2.6</span>
+            <span class="inline-block ml-1.5 text-[11px] sm:text-xs px-1.5 sm:px-2 py-0.5 bg-sky-50 text-sky-700 border border-sky-100 rounded-md font-medium">v2.7</span>
           </div>
         </button>
 
@@ -518,6 +518,70 @@
               <i id="gh-token-eye" data-lucide="eye" class="w-4 h-4"></i>
             </button>
           </div>
+        </div>
+      </div>
+
+      <div class="pt-2 flex items-center justify-end gap-2.5">
+        <button onclick="closeModal('modal-github')" class="px-4 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-100">取消</button>
+        <button onclick="saveGithubConfig()" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium">保存配置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 弹窗 2：新建牌组 ================= -->
+  <div id="modal-new-deck" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-5">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-xl border border-sky-100 space-y-4 sm:space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+          <i data-lucide="folder-plus" class="w-5 h-5 text-sky-600"></i>
+          <span>新建牌组</span>
+        </h3>
+        <button onclick="closeModal('modal-new-deck')" class="p-1 text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">牌组名称</label>
+          <input id="new-deck-name" type="text" placeholder="例如：804大数据技术基础" class="w-full px-3.5 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">所属文件夹（分类）</label>
+          <input id="new-deck-folder" type="text" placeholder="例如：考研专业课" class="w-full px-3.5 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
+          <div id="new-deck-folder-chips" class="flex flex-wrap gap-1.5 mt-2"></div>
+        </div>
+      </div>
+
+      <div class="pt-2 flex items-center justify-end gap-2.5">
+        <button onclick="closeModal('modal-new-deck')" class="px-4 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-100">取消</button>
+        <button onclick="createDeck()" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium">立即创建</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 弹窗 2.5：编辑牌组名称与所属文件夹 ================= -->
+  <div id="modal-edit-deck" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-5">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-xl border border-sky-100 space-y-4 sm:space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+          <i data-lucide="folder-edit" class="w-5 h-5 text-sky-600"></i>
+          <span>编辑牌组与文件夹</span>
+        </h3>
+        <button onclick="closeModal('modal-edit-deck')" class="p-1 text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">牌组名称</label>
+          <input id="edit-deck-name" type="text" placeholder="输入新的牌组名称..." class="w-full px-3.5 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">所属文件夹（分类）</label>
+          <input id="edit-deck-folder" type="text" placeholder="输入新的文件夹名称..." class="w-full px-3.5 py-2.5 border border-sky-100 rounded-xl text-sm focus:outline-none focus:border-sky-400">
+          <div id="edit-deck-folder-chips" class="flex flex-wrap gap-1.5 mt-2"></div>
         </div>
       </div>
 
@@ -1174,15 +1238,172 @@
     }
 
     // =========================================================================
-    // 单张卡片编辑与图片压缩处理（支持文件上传与剪贴板粘贴）
+    // 5. 牌组新建、编辑（名称与文件夹）
     // =========================================================================
-    function openCreateSingleCardModal() {
-      if (!currentDetailDeckId) return;
-      editingCardId = 'NEW_CARD';
-      document.getElementById('edit-card-front').value = '';
-      document.getElementById('edit-card-back').value = '';
-      updateEditCardPreview();
-      openModal('modal-edit-card');
+    function renderFolderChips(containerId, targetInputId) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const folders = [...new Set(appData.decks.map(d => d.folder || '默认文件夹'))];
+      if (folders.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+      container.innerHTML = folders.map(f =>
+        `<button type="button" onclick="document.getElementById('${targetInputId}').value='${escapeHtml(f).replace(/'/g, "\\'")}'" class="text-xs px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100 transition">${escapeHtml(f)}</button>`
+      ).join('');
+    }
+
+    function openNewDeckModal() {
+      document.getElementById('new-deck-name').value = '';
+      document.getElementById('new-deck-folder').value = selectedFolder !== '全部' ? selectedFolder : '默认文件夹';
+      renderFolderChips('new-deck-folder-chips', 'new-deck-folder');
+      openModal('modal-new-deck');
+      setTimeout(() => document.getElementById('new-deck-name')?.focus(), 100);
+    }
+
+    function createDeck() {
+      const name = document.getElementById('new-deck-name').value.trim();
+      const folder = document.getElementById('new-deck-folder').value.trim() || '默认文件夹';
+      if (!name) {
+        showToast('请输入牌组名称', 'warning');
+        return;
+      }
+      const newDeck = {
+        id: `deck_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name,
+        folder,
+        createdAt: Date.now()
+      };
+      appData.decks.unshift(newDeck);
+      saveLocalData();
+      closeModal('modal-new-deck');
+      renderDecks();
+      showToast(`已创建牌组「${name}」`, 'success');
+    }
+
+    function openEditDeckModal(deckId) {
+      const deck = appData.decks.find(d => d.id === deckId);
+      if (!deck) return;
+      editingDeckId = deckId;
+      document.getElementById('edit-deck-name').value = deck.name;
+      document.getElementById('edit-deck-folder').value = deck.folder || '默认文件夹';
+      renderFolderChips('edit-deck-folder-chips', 'edit-deck-folder');
+      openModal('modal-edit-deck');
+      setTimeout(() => document.getElementById('edit-deck-name')?.focus(), 100);
+    }
+
+    function saveEditedDeck() {
+      if (!editingDeckId) return;
+      const deck = appData.decks.find(d => d.id === editingDeckId);
+      if (!deck) return;
+      const newName = document.getElementById('edit-deck-name').value.trim();
+      const newFolder = document.getElementById('edit-deck-folder').value.trim() || '默认文件夹';
+      if (!newName) {
+        showToast('牌组名称不能为空', 'warning');
+        return;
+      }
+      deck.name = newName;
+      deck.folder = newFolder;
+      saveLocalData();
+      closeModal('modal-edit-deck');
+      showToast('牌组与文件夹信息已更新', 'success');
+
+      if (!document.getElementById('view-deck-detail').classList.contains('hidden') && currentDetailDeckId === editingDeckId) {
+        openDeckDetail(currentDetailDeckId);
+      } else {
+        renderDecks();
+      }
+    }
+
+    // =========================================================================
+    // 6. 复习学习会话控制
+    // =========================================================================
+    function startStudy(deckId) {
+      const deck = appData.decks.find(d => d.id === deckId);
+      if (!deck) return;
+      const now = Date.now();
+      const deckCards = appData.cards.filter(c => c.deckId === deckId);
+      if (deckCards.length === 0) {
+        showToast('该牌组暂无卡片，请先添加或批量导入', 'warning');
+        openDeckDetail(deckId);
+        return;
+      }
+
+      const dueOrNew = deckCards.filter(c => c.state === 'new' || c.due <= now);
+      studyQueue = dueOrNew.length > 0 ? [...dueOrNew] : [...deckCards];
+      studyIndex = 0;
+      isCardRevealed = false;
+
+      document.getElementById('study-deck-title').textContent = deck.name;
+      document.getElementById('study-card-box').classList.remove('hidden');
+      document.getElementById('study-complete-box').classList.add('hidden');
+      switchView('study');
+      renderCurrentStudyCard();
+    }
+
+    function renderCurrentStudyCard() {
+      const total = studyQueue.length;
+      if (studyIndex >= total) {
+        document.getElementById('study-card-box').classList.add('hidden');
+        document.getElementById('study-complete-box').classList.remove('hidden');
+        document.getElementById('study-progress-bar').style.width = '100%';
+        document.getElementById('study-progress-text').textContent = `${total} / ${total}`;
+        return;
+      }
+
+      const card = studyQueue[studyIndex];
+      isCardRevealed = false;
+      const pct = Math.round((studyIndex / total) * 100);
+      document.getElementById('study-progress-bar').style.width = `${pct}%`;
+      document.getElementById('study-progress-text').textContent = `${studyIndex + 1} / ${total}`;
+
+      const badge = document.getElementById('card-state-badge');
+      badge.textContent = card.state === 'new' ? '新卡片' : (card.state === 'learning' ? '学习中' : '复习中');
+
+      document.getElementById('card-front-content').innerHTML = renderCardRichText(card.front, false);
+      document.getElementById('card-back-content').innerHTML = card.back
+        ? renderCardRichText(card.back, true)
+        : '<span class="text-slate-400 italic text-sm">暂无背面内容，可点击右上角「编辑」补充笔记。</span>';
+
+      document.getElementById('card-back-wrapper').classList.add('hidden');
+      document.getElementById('study-reveal-actions').classList.remove('hidden');
+      document.getElementById('study-rating-actions').classList.add('hidden');
+
+      const preview = previewNextIntervals(card);
+      document.getElementById('rate-time-1').textContent = preview[1];
+      document.getElementById('rate-time-2').textContent = preview[2];
+      document.getElementById('rate-time-3').textContent = preview[3];
+      document.getElementById('rate-time-4').textContent = preview[4];
+      lucide.createIcons();
+    }
+
+    function revealAnswer() {
+      if (studyIndex >= studyQueue.length) return;
+      isCardRevealed = true;
+      const card = studyQueue[studyIndex];
+      document.getElementById('card-front-content').innerHTML = renderCardRichText(card.front, true);
+      document.getElementById('card-back-wrapper').classList.remove('hidden');
+      document.getElementById('study-reveal-actions').classList.add('hidden');
+      document.getElementById('study-rating-actions').classList.remove('hidden');
+    }
+
+    function rateCard(rating) {
+      if (studyIndex >= studyQueue.length) return;
+      const card = studyQueue[studyIndex];
+      const next = calculateNextSchedule(card, rating);
+      const target = appData.cards.find(c => c.id === card.id);
+      if (target) {
+        Object.assign(target, next);
+      }
+      if (rating === 1) {
+        studyQueue.push({ ...card, ...next });
+      }
+      appData.stats.reviewedToday = (appData.stats.reviewedToday || 0) + 1;
+      appData.stats.lastStudyDate = new Date().toISOString().slice(0, 10);
+      saveLocalData();
+
+      studyIndex++;
+      renderCurrentStudyCard();
     }
 
     function openEditCardModal(cardId) {
