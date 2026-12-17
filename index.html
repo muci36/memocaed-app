@@ -2298,7 +2298,7 @@
   </script>
 <script>
   (function () {
-    // 1. 自动在顶部导航栏右上角插入「分享全站」按钮（无需手动改原 HTML）
+    // 1. 自动在顶部导航栏右上角插入「分享全站」按钮
     function injectSiteShareButton() {
       if (document.getElementById('auto-share-site-btn')) return;
       const syncBtn = document.querySelector('button[onclick*="modal-github"]');
@@ -2307,10 +2307,10 @@
       const btn = document.createElement('button');
       btn.id = 'auto-share-site-btn';
       btn.type = 'button';
-      btn.title = '生成整个网站的只读分享链接（所有牌组）';
+      btn.title = '生成全新的全站只读短链接快照（每次不同）';
       btn.className = 'px-2.5 py-2 sm:px-3.5 sm:py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition';
       btn.innerHTML = '<i data-lucide="share-2" class="w-4 h-4"></i><span class="hidden sm:inline">分享全站</span>';
-      btn.onclick = copyShareEntireSiteLink;
+      btn.onclick = createDynamicGistShareLink;
       syncBtn.parentElement.insertBefore(btn, syncBtn);
       if (window.lucide) lucide.createIcons();
     }
@@ -2319,53 +2319,104 @@
     window.addEventListener('load', injectSiteShareButton);
     setTimeout(injectSiteShareButton, 500);
 
-    // 2. 优先检查是否是全站只读分享链接 (#site=...)
-    const hash = window.location.hash || '';
-    if (!hash.startsWith('#site=')) return;
+    // 2. 优先检查是否是动态短链接分享 (?gist=...)
+    const params = new URLSearchParams(window.location.search);
+    const gistId = params.get('gist');
+    if (!gistId) return;
 
-    try {
-      const encoded = decodeURIComponent(hash.slice(6));
-      const siteData = JSON.parse(base64ToUtf8(encoded));
-      if (!siteData || !Array.isArray(siteData.d) || !Array.isArray(siteData.c)) return;
-
-      window.__sharedSiteData = siteData;
-      window.__sharedSelectedFolder = '全部';
-      renderSharedSiteHeader();
-      renderSharedSiteHome();
-    } catch (e) {
-      console.error('解析全站分享链接失败:', e);
+    // 立即进入加载状态并拉取对应 Gist 快照
+    const main = document.querySelector('main');
+    if (main) {
+      main.innerHTML = '<div class="max-w-md mx-auto mt-20 p-8 bg-white rounded-3xl border border-sky-100 text-center text-sm text-slate-500">正在加载只读分享快照...</div>';
     }
+
+    fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, { cache: 'no-store' })
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(gist => {
+        const file = gist.files && (gist.files['memocard-share.json'] || Object.values(gist.files)[0]);
+        if (!file || !file.content) throw new Error('快照内容为空');
+        const siteData = JSON.parse(file.content);
+        if (!siteData || !Array.isArray(siteData.d) || !Array.isArray(siteData.c)) {
+          throw new Error('快照格式不正确');
+        }
+        window.__sharedSiteData = siteData;
+        window.__sharedSelectedFolder = '全部';
+        renderSharedSiteHeader();
+        renderSharedSiteHome();
+      })
+      .catch(err => {
+        console.error('加载分享快照失败:', err);
+        if (main) {
+          main.innerHTML = `<div class="max-w-md mx-auto mt-20 p-8 bg-white rounded-3xl border border-rose-100 text-center space-y-2">
+            <div class="text-rose-600 font-bold text-sm">分享链接加载失败</div>
+            <div class="text-xs text-slate-500">${err.message}</div>
+          </div>`;
+        }
+      });
   })();
 
-  function copyShareEntireSiteLink() {
+  // 每次点击都创建一个全新的 GitHub Gist 快照，生成独立短链接
+  async function createDynamicGistShareLink() {
     if (!appData || !Array.isArray(appData.decks) || appData.decks.length === 0) {
       showToast('当前网站暂无牌组可分享', 'warning');
       return;
     }
 
-    try {
-      // 打包整个网站的所有牌组与卡片（不包含 GitHub Token 等私密信息）
-      const payload = {
-        d: appData.decks.map(deck => ({ id: deck.id, n: deck.name, f: deck.folder || '默认文件夹' })),
-        c: appData.cards.map(card => ({ d: card.deckId, f: card.front, b: card.back || '' }))
-      };
+    const cfg = getGithubConfig();
+    if (!cfg || !cfg.token) {
+      showToast('请先在右上角「同步设置」中填写 GitHub Token', 'warning');
+      openModal('modal-github');
+      return;
+    }
 
-      const encoded = encodeURIComponent(utf8ToBase64(JSON.stringify(payload)));
+    showToast('正在生成全新的只读短链接快照...', 'info');
+
+    const payload = {
+      t: Date.now(),
+      d: appData.decks.map(deck => ({ id: deck.id, n: deck.name, f: deck.folder || '默认文件夹' })),
+      c: appData.cards.map(card => ({ d: card.deckId, f: card.front, b: card.back || '' }))
+    };
+
+    try {
+      const res = await fetch('https://api.github.com/gists', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${cfg.token}`,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          description: `MemoCard 只读分享快照 (${new Date().toLocaleString('zh-CN')})`,
+          public: false, // 秘密 Gist：不会被搜索到，只有拿到链接的人能看
+          files: {
+            'memocard-share.json': {
+              content: JSON.stringify(payload)
+            }
+          }
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `创建失败 (HTTP ${res.status})，请检查 Token 是否勾选 Gists 读写权限`);
+      }
+
+      const gist = await res.json();
       const baseUrl = window.location.href.split('#')[0].split('?')[0];
-      const shareUrl = `${baseUrl}#site=${encoded}`;
+      const shareUrl = `${baseUrl}?gist=${gist.id}`;
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(shareUrl).then(() => {
-          showToast(`已复制全站只读分享链接！（共 ${payload.d.length} 个牌组，${payload.c.length} 张卡片）`, 'success');
-        }).catch(() => {
-          prompt('请手动复制下方的全站只读分享链接：', shareUrl);
-        });
+        await navigator.clipboard.writeText(shareUrl);
+        showToast(`已生成并复制全新短链接！（共 ${payload.d.length} 个牌组，${payload.c.length} 张卡）`, 'success');
       } else {
-        prompt('请手动复制下方的全站只读分享链接：', shareUrl);
+        prompt('请手动复制下方的全新只读短链接：', shareUrl);
       }
     } catch (e) {
       console.error(e);
-      showToast('生成全站分享链接失败，可能卡片包含过多大图导致链接过长', 'error');
+      showToast(`生成短链接失败：${e.message}`, 'error');
     }
   }
 
@@ -2378,7 +2429,7 @@
         <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="renderSharedSiteHome()">
           <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white font-bold shadow-sm text-sm shrink-0">M</div>
           <span class="font-bold text-base text-slate-800 truncate">MemoCard</span>
-          <span class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 font-medium shrink-0">只读分享版</span>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 font-medium shrink-0">只读分享快照</span>
         </div>
         <span class="text-xs text-slate-500 shrink-0">${data.d.length} 个牌组 · ${data.c.length} 张卡</span>
       </div>
@@ -2397,7 +2448,7 @@
     main.className = 'flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-6 py-5 sm:py-8 space-y-5';
     main.innerHTML = `
       <div class="bg-sky-50/80 border border-sky-100 rounded-2xl p-4 text-xs sm:text-sm text-sky-800 flex items-center justify-between gap-2">
-        <span>欢迎浏览好友分享的 <b>MemoCard</b> 学习库（仅支持观看与翻看答案，无法修改）。</span>
+        <span>欢迎浏览好友分享的 <b>MemoCard</b> 学习库快照（仅支持观看与翻看答案，无法修改）。</span>
       </div>
 
       <div class="flex items-center gap-2 overflow-x-auto pb-1">
