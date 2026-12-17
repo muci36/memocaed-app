@@ -15,6 +15,8 @@
   <!-- KaTeX for Math Formulas -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <!-- Chart.js for Macaron Pie Chart -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 
@@ -138,21 +140,9 @@
           </div>
           <div class="flex items-center">
             <span class="font-bold text-base sm:text-lg tracking-tight text-slate-800">MemoCard</span>
-            <span class="inline-block ml-1.5 text-[11px] sm:text-xs px-1.5 sm:px-2 py-0.5 bg-sky-50 text-sky-700 border border-sky-100 rounded-md font-medium">v2.8</span>
+            <span class="inline-block ml-1.5 text-[11px] sm:text-xs px-1.5 sm:px-2 py-0.5 bg-sky-50 text-sky-700 border border-sky-100 rounded-md font-medium">v3.0</span>
           </div>
         </button>
-
-        <nav class="hidden md:flex items-center gap-2">
-          <button id="nav-decks" onclick="switchView('decks')" class="px-4 py-2 rounded-xl text-sm font-medium text-sky-700 bg-sky-50 transition">
-            我的牌库
-          </button>
-          <button id="nav-stats" onclick="switchView('stats')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-sky-50/60 transition">
-            记忆统计
-          </button>
-          <button id="nav-guide" onclick="switchView('guide')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-sky-50/60 transition">
-            部署与制卡语法
-          </button>
-        </nav>
       </div>
 
       <!-- 右侧 GitHub 云同步操作区 (手机端精简防挤压) -->
@@ -178,91 +168,169 @@
         </button>
       </div>
     </div>
-
-    <!-- 移动端二级导航 (高亮当前所在栏目) -->
-    <div class="grid grid-cols-3 md:hidden border-t border-sky-100/80 px-3.5 py-1.5 gap-2 bg-sky-50/60">
-      <button id="m-nav-decks" onclick="switchView('decks')" class="py-1.5 text-xs font-semibold rounded-lg text-center bg-white shadow-2xs text-sky-700 transition">我的牌库</button>
-      <button id="m-nav-stats" onclick="switchView('stats')" class="py-1.5 text-xs font-medium rounded-lg text-center text-slate-600 transition">记忆统计</button>
-      <button id="m-nav-guide" onclick="switchView('guide')" class="py-1.5 text-xs font-medium rounded-lg text-center text-slate-600 transition">部署说明</button>
-    </div>
   </header>
 
-  <!-- 主内容区域 (移动端适度紧凑，桌面端舒展) -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-8 py-5 sm:py-10">
+  <!-- 主内容区域 (桌面端两栏工作台，学习时全屏专注) -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-8 py-5 sm:py-8">
 
-    <!-- ================= 视图 1：我的牌库 ================= -->
-    <section id="view-decks" class="space-y-5 sm:space-y-8">
-      <!-- 顶部概览横幅 -->
-      <div class="bg-white rounded-2xl sm:rounded-3xl border border-sky-100 p-4 sm:p-8 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
-        <div class="space-y-1">
-          <h1 class="text-lg sm:text-2xl font-bold text-slate-800 flex items-center justify-between sm:justify-start gap-2.5">
-            <span>今日学习概览</span>
-            <span id="today-date-label" class="text-xs font-normal text-sky-600 bg-sky-50 px-2.5 py-0.5 rounded-full"></span>
-          </h1>
-          <p class="text-xs sm:text-sm text-slate-500">基于 FSRS 动态记忆曲线，在遗忘临界点精准唤醒记忆。</p>
-        </div>
+    <!-- ================= 视图 1：双栏主界面（左栏：记忆统计与可视化 / 右栏：牌组制作与管理） ================= -->
+    <section id="view-decks" class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-7 items-start">
 
-        <div class="grid grid-cols-3 sm:flex items-center gap-2 sm:gap-8 bg-sky-50/60 px-3 sm:px-5 py-3 sm:py-3.5 rounded-2xl border border-sky-100/70">
-          <div class="text-center">
-            <div id="stat-due-total" class="text-xl sm:text-3xl font-bold text-sky-600">0</div>
-            <div class="text-[11px] sm:text-xs text-slate-500 mt-0.5">待复习</div>
+      <!-- 左栏：记忆概览、核心统计与马卡龙学习时长饼图 -->
+      <div class="lg:col-span-5 space-y-5">
+        <!-- 今日学习概览 -->
+        <div class="bg-white rounded-2xl sm:rounded-3xl border border-sky-100 p-4 sm:p-6 shadow-xs space-y-4">
+          <div class="space-y-1">
+            <h1 class="text-lg sm:text-xl font-bold text-slate-800 flex items-center justify-between gap-2">
+              <span>今日学习概览</span>
+              <span id="today-date-label" class="text-xs font-normal text-sky-600 bg-sky-50 px-2.5 py-0.5 rounded-full"></span>
+            </h1>
+            <p class="text-xs text-slate-500">基于 FSRS 动态记忆曲线，在遗忘临界点精准唤醒记忆。</p>
           </div>
-          <div class="text-center border-x border-sky-200/70 sm:border-x-0 sm:px-4">
-            <div id="stat-new-total" class="text-xl sm:text-3xl font-bold text-blue-600">0</div>
-            <div class="text-[11px] sm:text-xs text-slate-500 mt-0.5">未学习</div>
+
+          <div class="grid grid-cols-3 gap-2 bg-sky-50/60 px-3 py-3 rounded-2xl border border-sky-100/70">
+            <div class="text-center">
+              <div id="stat-due-total" class="text-xl sm:text-2xl font-bold text-sky-600">0</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">待复习</div>
+            </div>
+            <div class="text-center border-x border-sky-200/70">
+              <div id="stat-new-total" class="text-xl sm:text-2xl font-bold text-blue-600">0</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">未学习</div>
+            </div>
+            <div class="text-center">
+              <div id="stat-reviewed-today" class="text-xl sm:text-2xl font-bold text-slate-700">0</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">今日已学</div>
+            </div>
           </div>
-          <div class="text-center">
-            <div id="stat-reviewed-today" class="text-xl sm:text-3xl font-bold text-slate-700">0</div>
-            <div class="text-[11px] sm:text-xs text-slate-500 mt-0.5">今日已学</div>
+
+          <!-- 核心记忆统计（已合并至此） -->
+          <div class="grid grid-cols-3 gap-2.5 pt-1">
+            <div class="bg-slate-50/80 border border-slate-100 rounded-xl p-2.5 text-center">
+              <div id="stats-total-cards" class="text-base sm:text-lg font-bold text-slate-800">0</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">累计制卡</div>
+            </div>
+            <div class="bg-sky-50/50 border border-sky-100/70 rounded-xl p-2.5 text-center">
+              <div id="stats-mastered-cards" class="text-base sm:text-lg font-bold text-sky-600">0</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">已掌握(≥7天)</div>
+            </div>
+            <div class="bg-blue-50/50 border border-blue-100/70 rounded-xl p-2.5 text-center">
+              <div id="stats-streak-days" class="text-base sm:text-lg font-bold text-blue-600">1 天</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">连续学习</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 马卡龙色系学习时长饼图 -->
+        <div class="bg-white rounded-2xl sm:rounded-3xl border border-sky-100 p-4 sm:p-6 shadow-xs space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h2 class="text-base font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="pie-chart" class="w-4 h-4 text-sky-500"></i>
+                <span>学习时长分布</span>
+              </h2>
+              <span id="chart-total-duration" class="text-xs font-semibold text-sky-700 bg-sky-50 border border-sky-100 px-2.5 py-0.5 rounded-full">0 秒</span>
+            </div>
+
+            <!-- 时间范围快捷切换 -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="setChartRange('today')" id="range-btn-today" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-600 text-white transition">今日</button>
+              <button onclick="setChartRange('7d')" id="range-btn-7d" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-50 text-slate-600 hover:bg-sky-100 transition">近7天</button>
+              <button onclick="setChartRange('30d')" id="range-btn-30d" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-50 text-slate-600 hover:bg-sky-100 transition">近30天</button>
+              <button onclick="setChartRange('all')" id="range-btn-all" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-50 text-slate-600 hover:bg-sky-100 transition">全部</button>
+            </div>
+
+            <!-- 自定义起止日期选择器 -->
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 bg-sky-50/50 px-2.5 py-1.5 rounded-xl border border-sky-100/70">
+              <span class="font-medium text-slate-600">范围：</span>
+              <input id="chart-start-date" type="date" onchange="applyCustomChartRange()" class="px-1.5 py-0.5 bg-white border border-sky-100 rounded-md text-[11px] focus:outline-none focus:border-sky-400">
+              <span>至</span>
+              <input id="chart-end-date" type="date" onchange="applyCustomChartRange()" class="px-1.5 py-0.5 bg-white border border-sky-100 rounded-md text-[11px] focus:outline-none focus:border-sky-400">
+            </div>
+          </div>
+
+          <div class="flex flex-col items-center gap-4 pt-1">
+            <div class="relative w-full h-48 sm:h-52 flex items-center justify-center">
+              <canvas id="study-time-chart"></canvas>
+              <div id="study-time-empty" class="hidden text-center text-xs text-slate-400 space-y-1.5">
+                <i data-lucide="clock" class="w-8 h-8 mx-auto text-sky-200"></i>
+                <p>该时间段内暂无学习时长记录</p>
+                <p class="text-[11px]">点击右侧牌组「学习」即可自动计时</p>
+              </div>
+            </div>
+            <div id="study-time-legend" class="w-full grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <!-- 动态渲染马卡龙色图例与时长占比 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 本地 JSON 备份小卡片 -->
+        <div class="bg-white rounded-2xl border border-sky-100 p-4 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+          <div class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-4 h-4 text-sky-500"></i>
+            <span>本地 JSON 备份</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="exportLocalJson()" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-medium flex items-center gap-1 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>导出</span>
+            </button>
+            <label class="px-3 py-1.5 rounded-xl border border-sky-200 hover:bg-sky-50 text-slate-600 text-xs font-medium flex items-center gap-1 cursor-pointer transition">
+              <i data-lucide="upload" class="w-3.5 h-3.5 text-sky-600"></i>
+              <span>恢复</span>
+              <input type="file" accept=".json" onchange="importLocalJson(event)" class="hidden">
+            </label>
           </div>
         </div>
       </div>
 
-      <!-- 工具栏：搜索、新建牌组、批量导入 -->
-      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
-        <div class="relative flex-1 max-w-md">
-          <i data-lucide="search" class="w-4 h-4 text-sky-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          <input id="deck-search-input" name="deck_filter_query" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" readonly onfocus="this.removeAttribute('readonly')" oninput="renderDecks()" placeholder="搜索牌组名称或文件夹标签..." class="w-full pl-10 pr-9 py-2.5 sm:py-3 bg-white border border-sky-100 rounded-xl sm:rounded-2xl text-sm focus:outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-500/10 transition shadow-2xs">
-          <button id="deck-search-clear" type="button" onclick="clearDeckSearch()" title="清空搜索" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-full">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
+      <!-- 右栏：制作与管理牌组 -->
+      <div class="lg:col-span-7 space-y-4 sm:space-y-5">
+        <!-- 工具栏：搜索、新建牌组、批量导入 -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-sky-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="deck-search-input" name="deck_filter_query" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" readonly onfocus="this.removeAttribute('readonly')" oninput="renderDecks()" placeholder="搜索牌组名称或文件夹标签..." class="w-full pl-10 pr-9 py-2.5 bg-white border border-sky-100 rounded-xl sm:rounded-2xl text-sm focus:outline-none focus:border-sky-400 focus:ring-4 focus:ring-sky-500/10 transition shadow-2xs">
+            <button id="deck-search-clear" type="button" onclick="clearDeckSearch()" title="清空搜索" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded-full">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:flex items-center gap-2">
+            <button onclick="openBatchImportModal()" class="px-3.5 py-2.5 rounded-xl sm:rounded-2xl bg-white border border-sky-200 hover:border-sky-300 active:bg-sky-50 text-sky-700 text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition shadow-2xs">
+              <i data-lucide="sparkles" class="w-4 h-4 text-sky-500 shrink-0"></i>
+              <span>AI 批量制卡</span>
+            </button>
+
+            <button onclick="openNewDeckModal()" class="px-3.5 py-2.5 rounded-xl sm:rounded-2xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition shadow-xs">
+              <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
+              <span>新建牌组</span>
+            </button>
+          </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:flex items-center gap-2.5 sm:gap-3">
-          <button onclick="openBatchImportModal()" class="px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-white border border-sky-200 hover:border-sky-300 active:bg-sky-50 text-sky-700 text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 sm:gap-2 transition shadow-2xs">
-            <i data-lucide="sparkles" class="w-4 h-4 text-sky-500 shrink-0"></i>
-            <span>AI 批量制卡</span>
-          </button>
+        <!-- 文件夹分类过滤标签 -->
+        <div id="folder-filter-bar" class="flex items-center gap-2 overflow-x-auto pb-1">
+          <!-- 动态生成 -->
+        </div>
 
-          <button onclick="openNewDeckModal()" class="px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 sm:gap-2 transition shadow-xs">
-            <i data-lucide="plus" class="w-4 h-4 shrink-0"></i>
-            <span>新建牌组</span>
-          </button>
+        <!-- 牌组列表 -->
+        <div class="bg-white rounded-2xl sm:rounded-3xl border border-sky-100 shadow-xs overflow-hidden">
+          <div class="hidden md:grid grid-cols-12 gap-3 px-6 py-3.5 bg-sky-50/70 border-b border-sky-100 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <div class="col-span-4">牌组名称</div>
+            <div class="col-span-2">分类</div>
+            <div class="col-span-3 text-center">待复习 / 新卡</div>
+            <div class="col-span-3 text-right">操作</div>
+          </div>
+
+          <div id="deck-list-container" class="divide-y divide-sky-100/70">
+            <!-- 动态渲染牌组列表 -->
+          </div>
         </div>
       </div>
 
-      <!-- 文件夹分类过滤标签 -->
-      <div id="folder-filter-bar" class="flex items-center gap-2 overflow-x-auto pb-1">
-        <!-- 动态生成 -->
-      </div>
-
-      <!-- 牌组列表表格 / 卡片网格 -->
-      <div class="bg-white rounded-2xl sm:rounded-3xl border border-sky-100 shadow-xs overflow-hidden">
-        <div class="hidden md:grid grid-cols-12 gap-4 px-7 py-4 bg-sky-50/70 border-b border-sky-100 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-          <div class="col-span-5">牌组名称</div>
-          <div class="col-span-2">分类文件夹</div>
-          <div class="col-span-2 text-center">待复习 / 新卡</div>
-          <div class="col-span-1 text-center">总卡片</div>
-          <div class="col-span-2 text-right">操作</div>
-        </div>
-
-        <div id="deck-list-container" class="divide-y divide-sky-100/70">
-          <!-- 动态渲染牌组列表 -->
-        </div>
-      </div>
     </section>
 
-    <!-- ================= 视图 2：复习学习台 ================= -->
+    <!-- ================= 视图 2：复习学习台（全屏专注学习） ================= -->
     <section id="view-study" class="hidden max-w-3xl mx-auto space-y-4 sm:space-y-6">
       <!-- 顶部学习进度条 -->
       <div class="flex items-center justify-between gap-2.5 sm:gap-4 bg-white px-3.5 sm:px-5 py-3 rounded-2xl border border-sky-100 shadow-2xs">
@@ -281,60 +349,54 @@
         <div id="study-deck-title" class="text-[11px] sm:text-xs font-medium text-sky-700 bg-sky-50 border border-sky-100 px-2.5 py-1 rounded-lg truncate max-w-[95px] sm:max-w-[140px]">
           牌组名
         </div>
+        <div id="study-live-timer" class="text-[11px] sm:text-xs font-mono font-semibold text-sky-700 bg-sky-50/90 border border-sky-100 px-2 py-1 rounded-lg flex items-center gap-1 shrink-0" title="当前牌组学习计时中">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>00:00</span>
+        </div>
       </div>
 
-      <!-- 卡片展示容器 -->
-      <div id="study-card-box" class="bg-white rounded-2xl sm:rounded-3xl border border-sky-100 shadow-xs min-h-[340px] sm:min-h-[420px] flex flex-col justify-between p-5 sm:p-11 transition-all">
-        <!-- 卡片状态标签 -->
-        <div class="flex items-center justify-between text-xs text-slate-400 mb-4 sm:mb-6">
-          <span id="card-state-badge" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-600 font-medium">新卡片</span>
-          <div class="flex items-center gap-3">
-            <span id="card-interval-hint" class="hidden sm:inline">点击空白处或按空格键显示答案</span>
-            <button onclick="openEditCurrentStudyCard()" class="text-sky-700 bg-sky-50/80 hover:bg-sky-100 active:bg-sky-200 flex items-center gap-1 font-medium px-2.5 py-1.5 rounded-xl transition" title="编辑此卡片内容或插入图片">
-              <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-              <span>编辑</span>
-            </button>
+      <!-- 学习卡片主体容器 -->
+      <div id="study-card-box" class="bg-white rounded-2xl sm:rounded-3xl border border-sky-100 shadow-sm overflow-hidden flex flex-col min-h-[340px] sm:min-h-[420px]">
+        <div class="px-4 sm:px-7 py-3 bg-sky-50/60 border-b border-sky-100/80 flex items-center justify-between gap-2">
+          <span id="card-state-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white text-sky-700 border border-sky-100">新卡片</span>
+          <button onclick="openEditCurrentStudyCard()" class="text-xs font-medium text-sky-700 hover:bg-sky-100 bg-white border border-sky-100 px-3 py-1 rounded-xl flex items-center gap-1 transition">
+            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+            <span>编辑当前卡片</span>
+          </button>
+        </div>
+
+        <div class="p-5 sm:p-8 flex-1 flex flex-col justify-center space-y-6">
+          <div id="card-front-content" class="card-markdown text-base sm:text-lg font-medium text-slate-800 leading-relaxed"></div>
+
+          <div id="card-back-wrapper" class="hidden pt-5 border-t border-dashed border-sky-200">
+            <div class="text-xs font-semibold text-sky-600 mb-2">答案 / 解析</div>
+            <div id="card-back-content" class="card-markdown text-sm sm:text-base text-slate-700 leading-relaxed"></div>
           </div>
         </div>
 
-        <!-- 正面内容区 -->
-        <div class="flex-1 flex flex-col justify-center py-1 sm:py-2">
-          <div id="card-front-content" class="card-markdown text-base sm:text-xl text-slate-800 font-medium"></div>
-
-          <!-- 分割线与背面答案区 -->
-          <div id="card-back-wrapper" class="hidden mt-6 sm:mt-8 pt-5 sm:pt-7 border-t border-dashed border-sky-200">
-            <div class="text-xs font-semibold text-sky-600 uppercase tracking-wider mb-2.5">参考答案 / 解析</div>
-            <div id="card-back-content" class="card-markdown text-sm sm:text-lg text-slate-700"></div>
-          </div>
-        </div>
-
-        <!-- 底部操作区 (手机端 2x2 大按钮方便单手拇指点击) -->
-        <div class="mt-7 sm:mt-9 pt-3 sm:pt-4">
-          <!-- 未翻面时的按钮 -->
+        <div class="p-4 sm:p-6 bg-sky-50/40 border-t border-sky-100/80">
           <div id="study-reveal-actions">
-            <button onclick="revealAnswer()" class="w-full py-3.5 sm:py-4 rounded-2xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white font-semibold text-sm sm:text-base shadow-xs transition flex items-center justify-center gap-2">
-              <span>显示答案</span>
-              <kbd class="hidden sm:inline-block text-xs bg-sky-700/80 px-2 py-0.5 rounded text-sky-100">Space</kbd>
+            <button onclick="revealAnswer()" class="w-full py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white text-sm sm:text-base font-semibold shadow-xs transition">
+              显示答案
             </button>
           </div>
 
-          <!-- 翻面后的 FSRS 四档评分按钮 -->
-          <div id="study-rating-actions" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4">
-            <button onclick="rateCard(1)" class="flex flex-col items-center justify-center py-3 sm:py-3.5 px-2 rounded-2xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100 active:bg-rose-200 text-rose-700 transition">
-              <span class="font-bold text-sm sm:text-base">忘记</span>
-              <span id="rate-time-1" class="text-xs opacity-80 mt-0.5 sm:mt-1">10分钟</span>
+          <div id="study-rating-actions" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button onclick="rateCard(1)" class="py-3 px-2 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 transition flex flex-col items-center">
+              <span class="text-sm font-bold">忘记</span>
+              <span id="rate-time-1" class="text-[11px] opacity-80 mt-0.5">10分钟</span>
             </button>
-            <button onclick="rateCard(2)" class="flex flex-col items-center justify-center py-3 sm:py-3.5 px-2 rounded-2xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100 active:bg-amber-200 text-amber-700 transition">
-              <span class="font-bold text-sm sm:text-base">困难</span>
-              <span id="rate-time-2" class="text-xs opacity-80 mt-0.5 sm:mt-1">1天</span>
+            <button onclick="rateCard(2)" class="py-3 px-2 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-700 transition flex flex-col items-center">
+              <span class="text-sm font-bold">困难</span>
+              <span id="rate-time-2" class="text-[11px] opacity-80 mt-0.5">1天</span>
             </button>
-            <button onclick="rateCard(3)" class="flex flex-col items-center justify-center py-3 sm:py-3.5 px-2 rounded-2xl border border-sky-200 bg-sky-50/80 hover:bg-sky-100 active:bg-sky-200 text-sky-700 transition">
-              <span class="font-bold text-sm sm:text-base">良好</span>
-              <span id="rate-time-3" class="text-xs opacity-80 mt-0.5 sm:mt-1">3天</span>
+            <button onclick="rateCard(3)" class="py-3 px-2 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 transition flex flex-col items-center">
+              <span class="text-sm font-bold">良好</span>
+              <span id="rate-time-3" class="text-[11px] opacity-80 mt-0.5">3天</span>
             </button>
-            <button onclick="rateCard(4)" class="flex flex-col items-center justify-center py-3 sm:py-3.5 px-2 rounded-2xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 active:bg-indigo-200 text-indigo-700 transition">
-              <span class="font-bold text-sm sm:text-base">简单</span>
-              <span id="rate-time-4" class="text-xs opacity-80 mt-0.5 sm:mt-1">7天</span>
+            <button onclick="rateCard(4)" class="py-3 px-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 transition flex flex-col items-center">
+              <span class="text-sm font-bold">简单</span>
+              <span id="rate-time-4" class="text-[11px] opacity-80 mt-0.5">7天</span>
             </button>
           </div>
         </div>
@@ -717,6 +779,7 @@
     let appData = {
       decks: [],
       cards: [],
+      studyLogs: [], // 记录每次学习的 { deckId, date: 'YYYY-MM-DD', seconds }
       stats: {
         reviewedToday: 0,
         lastStudyDate: new Date().toISOString().slice(0, 10),
@@ -724,6 +787,28 @@
       },
       updatedAt: Date.now()
     };
+
+    // 马卡龙柔和色盘
+    const MACARON_COLORS = [
+      '#FFB7B2', // 樱花粉
+      '#B5EAD7', // 薄荷绿
+      '#C7CEEA', // 芋泥紫
+      '#FFDAC1', // 蜜桃橘
+      '#A0E7E5', // 浅天蓝
+      '#E2F0CB', // 抹茶浅绿
+      '#FBE7C6', // 奶油黄
+      '#F3C6E8', // 草莓奶昔
+      '#BEE1E6', // 冰川蓝
+      '#FAD2E1'  // 蔷薇粉
+    ];
+
+    let studyTimeChart = null;
+    let currentChartRange = 'today';
+
+    // 自动学习计时状态
+    let activeStudyDeckId = null;
+    let activeStudyStartTime = null;
+    let liveTimerInterval = null;
 
     let selectedFolder = '全部';
     let currentDetailDeckId = null;
@@ -794,6 +879,9 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           appData = JSON.parse(raw);
+          if (!Array.isArray(appData.studyLogs)) {
+            appData.studyLogs = [];
+          }
           const today = new Date().toISOString().slice(0, 10);
           if (appData.stats && appData.stats.lastStudyDate !== today) {
             appData.stats.reviewedToday = 0;
@@ -1045,7 +1133,12 @@
     // 4. 视图切换与页面渲染
     // =========================================================================
     function switchView(viewName) {
-      const views = ['decks', 'study', 'deck-detail', 'stats', 'guide'];
+      // 如果正在学习中且切换到其他页面，先自动结算当前学习时长
+      if (activeStudyDeckId && viewName !== 'study') {
+        stopAndSaveStudyTimer();
+      }
+
+      const views = ['decks', 'study', 'deck-detail', 'stats'];
       views.forEach(v => {
         const el = document.getElementById(`view-${v}`);
         if (el) el.classList.add('hidden');
@@ -1054,23 +1147,7 @@
       const activeView = document.getElementById(`view-${viewName}`);
       if (activeView) activeView.classList.remove('hidden');
 
-      ['decks', 'stats', 'guide'].forEach(nav => {
-        const btn = document.getElementById(`nav-${nav}`);
-        if (btn) {
-          btn.className = nav === viewName
-            ? 'px-4 py-2 rounded-xl text-sm font-medium text-sky-700 bg-sky-50 transition'
-            : 'px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-sky-50/60 transition';
-        }
-        const mBtn = document.getElementById(`m-nav-${nav}`);
-        if (mBtn) {
-          mBtn.className = nav === viewName
-            ? 'py-1.5 text-xs font-semibold rounded-lg text-center bg-white shadow-2xs text-sky-700 transition'
-            : 'py-1.5 text-xs font-medium rounded-lg text-center text-slate-600 transition';
-        }
-      });
-
       if (viewName === 'decks') renderDecks();
-      if (viewName === 'stats') renderStats();
       lucide.createIcons();
     }
 
@@ -1094,6 +1171,7 @@
       document.getElementById('stat-new-total').textContent = totalNew;
       document.getElementById('stat-reviewed-today').textContent = appData.stats.reviewedToday || 0;
       document.getElementById('today-date-label').textContent = new Date().toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'short' });
+      renderStats();
 
       const folders = ['全部', ...new Set(appData.decks.map(d => d.folder || '默认文件夹'))];
       if (!folders.includes(selectedFolder)) selectedFolder = '全部';
@@ -1132,10 +1210,10 @@
         const hasTask = dueCount + newCount > 0;
 
         return `
-          <div class="p-4 sm:px-7 sm:py-5 hover:bg-sky-50/40 transition grid grid-cols-1 md:grid-cols-12 gap-3.5 md:gap-5 items-center">
-            <div class="md:col-span-5 flex items-start justify-between gap-3">
+          <div class="p-4 sm:px-6 sm:py-4 hover:bg-sky-50/40 transition grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-3 items-center">
+            <div class="md:col-span-4 flex items-start justify-between gap-2">
               <div onclick="openDeckDetail('${deck.id}')" class="cursor-pointer group space-y-1 flex-1 min-w-0">
-                <div class="font-semibold text-base text-slate-800 group-hover:text-sky-600 transition flex items-center gap-2">
+                <div class="font-semibold text-sm sm:text-base text-slate-800 group-hover:text-sky-600 transition flex items-center gap-2">
                   <span class="truncate">${escapeHtml(deck.name)}</span>
                 </div>
                 <div class="text-xs text-slate-400 md:hidden flex items-center gap-2">
@@ -1149,38 +1227,35 @@
             </div>
 
             <div class="hidden md:block md:col-span-2">
-              <span class="inline-block px-3 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-100/80 text-xs font-medium">
+              <span class="inline-block px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-100/80 text-xs font-medium truncate max-w-full">
                 ${escapeHtml(deck.folder || '默认文件夹')}
               </span>
             </div>
 
-            <div class="md:col-span-2 flex items-center justify-between md:justify-center gap-2 text-xs">
-              <div class="flex items-center gap-2">
-                <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 font-semibold" title="到期复习">复习 ${dueCount}</span>
-                <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold" title="未学习新卡">新卡 ${newCount}</span>
+            <div class="md:col-span-3 flex items-center justify-between md:justify-center gap-1.5 text-xs">
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-1 rounded-lg bg-sky-50 text-sky-700 font-semibold" title="到期复习">复习 ${dueCount}</span>
+                <span class="px-2 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold" title="未学习新卡">新卡 ${newCount}</span>
+                <span class="hidden xl:inline text-slate-400 ml-1">(${deckCards.length})</span>
               </div>
             </div>
 
-            <div class="hidden md:block md:col-span-1 text-center text-sm text-slate-600 font-medium">
-              ${deckCards.length}
-            </div>
-
-            <div class="md:col-span-2 flex items-center justify-end gap-2 pt-1 md:pt-0 border-t border-sky-50 md:border-t-0">
+            <div class="md:col-span-3 flex items-center justify-end gap-1.5 pt-1 md:pt-0 border-t border-sky-50 md:border-t-0">
               <button onclick="openEditDeckModal('${deck.id}')" title="编辑牌组名与文件夹" class="p-2 rounded-xl border border-sky-100 bg-white hover:bg-sky-50 text-slate-600 hover:text-sky-600 transition">
-                <i data-lucide="folder-edit" class="w-4 h-4"></i>
+                <i data-lucide="folder-edit" class="w-3.5 h-3.5"></i>
               </button>
-              <button onclick="openDeckDetail('${deck.id}')" class="flex-1 md:flex-none px-3.5 py-2 rounded-xl border border-sky-100 bg-white hover:bg-sky-50 text-slate-600 text-xs font-medium text-center transition">
+              <button onclick="openDeckDetail('${deck.id}')" class="flex-1 md:flex-none px-3 py-1.5 rounded-xl border border-sky-100 bg-white hover:bg-sky-50 text-slate-600 text-xs font-medium text-center transition">
                 管理
               </button>
-              <button onclick="startStudy('${deck.id}')" class="flex-1 md:flex-none px-4 py-2 rounded-xl ${
+              <button onclick="startStudy('${deck.id}')" class="flex-1 md:flex-none px-3.5 py-1.5 rounded-xl ${
                 hasTask
                   ? 'bg-sky-600 hover:bg-sky-700 text-white shadow-2xs'
                   : 'bg-sky-50 hover:bg-sky-100 text-sky-700'
               } text-xs font-semibold text-center transition">
                 ${hasTask ? '学习' : '巩固'}
               </button>
-              <button onclick="deleteDeck('${deck.id}')" title="删除牌组" class="hidden md:inline-flex p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              <button onclick="deleteDeck('${deck.id}')" title="删除牌组" class="hidden md:inline-flex p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
               </button>
             </div>
           </div>
@@ -1188,6 +1263,223 @@
       }).join('');
 
       lucide.createIcons();
+      renderStudyTimeChart();
+    }
+
+    // =========================================================================
+    // 4.5 学习时长自动计时器 & 马卡龙饼图可视化
+    // =========================================================================
+    function formatDurationHuman(totalSeconds) {
+      const sec = Math.max(0, Math.round(totalSeconds || 0));
+      if (sec < 60) return `${sec} 秒`;
+      const hrs = Math.floor(sec / 3600);
+      const mins = Math.floor((sec % 3600) / 60);
+      const remSec = sec % 60;
+      if (hrs > 0) return `${hrs}小时${mins}分`;
+      return remSec > 0 ? `${mins}分${remSec}秒` : `${mins} 分钟`;
+    }
+
+    function formatClockMMSS(totalSeconds) {
+      const sec = Math.max(0, Math.floor(totalSeconds || 0));
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function startStudyTimer(deckId) {
+      stopAndSaveStudyTimer(false);
+      activeStudyDeckId = deckId;
+      activeStudyStartTime = Date.now();
+
+      const updateLiveBadge = () => {
+        const timerEl = document.getElementById('study-live-timer');
+        if (!timerEl || !activeStudyStartTime) return;
+        const elapsed = Math.floor((Date.now() - activeStudyStartTime) / 1000);
+        const span = timerEl.querySelector('span:last-child');
+        if (span) span.textContent = formatClockMMSS(elapsed);
+      };
+      updateLiveBadge();
+      liveTimerInterval = setInterval(updateLiveBadge, 1000);
+    }
+
+    function stopAndSaveStudyTimer(triggerSync = true) {
+      if (liveTimerInterval) {
+        clearInterval(liveTimerInterval);
+        liveTimerInterval = null;
+      }
+      if (!activeStudyDeckId || !activeStudyStartTime) return;
+
+      const elapsedSeconds = Math.floor((Date.now() - activeStudyStartTime) / 1000);
+      const deckIdToSave = activeStudyDeckId;
+      activeStudyDeckId = null;
+      activeStudyStartTime = null;
+
+      if (elapsedSeconds >= 1) {
+        const today = new Date().toISOString().slice(0, 10);
+        if (!Array.isArray(appData.studyLogs)) appData.studyLogs = [];
+        const existing = appData.studyLogs.find(l => l.deckId === deckIdToSave && l.date === today);
+        if (existing) {
+          existing.seconds += elapsedSeconds;
+        } else {
+          appData.studyLogs.push({ deckId: deckIdToSave, date: today, seconds: elapsedSeconds });
+        }
+        saveLocalData(triggerSync);
+      }
+    }
+
+    function setChartRange(range) {
+      currentChartRange = range;
+      const today = new Date();
+      const formatDate = (d) => d.toISOString().slice(0, 10);
+
+      ['today', '7d', '30d', 'all'].forEach(r => {
+        const btn = document.getElementById(`range-btn-${r}`);
+        if (!btn) return;
+        btn.className = r === range
+          ? 'px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-600 text-white transition'
+          : 'px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-50 text-slate-600 hover:bg-sky-100 transition';
+      });
+
+      const startInput = document.getElementById('chart-start-date');
+      const endInput = document.getElementById('chart-end-date');
+      if (range === 'today') {
+        startInput.value = formatDate(today);
+        endInput.value = formatDate(today);
+      } else if (range === '7d') {
+        const past = new Date(today);
+        past.setDate(today.getDate() - 6);
+        startInput.value = formatDate(past);
+        endInput.value = formatDate(today);
+      } else if (range === '30d') {
+        const past = new Date(today);
+        past.setDate(today.getDate() - 29);
+        startInput.value = formatDate(past);
+        endInput.value = formatDate(today);
+      } else {
+        startInput.value = '';
+        endInput.value = '';
+      }
+
+      renderStudyTimeChart();
+    }
+
+    function applyCustomChartRange() {
+      currentChartRange = 'custom';
+      ['today', '7d', '30d', 'all'].forEach(r => {
+        const btn = document.getElementById(`range-btn-${r}`);
+        if (btn) btn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-50 text-slate-600 hover:bg-sky-100 transition';
+      });
+      renderStudyTimeChart();
+    }
+
+    function renderStudyTimeChart() {
+      const canvas = document.getElementById('study-time-chart');
+      const emptyEl = document.getElementById('study-time-empty');
+      const legendEl = document.getElementById('study-time-legend');
+      const totalEl = document.getElementById('chart-total-duration');
+      if (!canvas || !emptyEl || !legendEl || !totalEl) return;
+
+      const startDate = document.getElementById('chart-start-date')?.value || '';
+      const endDate = document.getElementById('chart-end-date')?.value || '';
+
+      const logs = Array.isArray(appData.studyLogs) ? appData.studyLogs : [];
+      const filteredLogs = logs.filter(log => {
+        if (startDate && log.date < startDate) return false;
+        if (endDate && log.date > endDate) return false;
+        return log.seconds > 0;
+      });
+
+      const deckSecondsMap = {};
+      filteredLogs.forEach(log => {
+        deckSecondsMap[log.deckId] = (deckSecondsMap[log.deckId] || 0) + log.seconds;
+      });
+
+      const entries = Object.entries(deckSecondsMap)
+        .map(([deckId, seconds]) => {
+          const deck = appData.decks.find(d => d.id === deckId);
+          return {
+            name: deck ? deck.name : '已删除牌组',
+            seconds
+          };
+        })
+        .sort((a, b) => b.seconds - a.seconds);
+
+      const totalSeconds = entries.reduce((sum, item) => sum + item.seconds, 0);
+      totalEl.textContent = formatDurationHuman(totalSeconds);
+
+      if (entries.length === 0 || totalSeconds === 0) {
+        canvas.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+        legendEl.innerHTML = '';
+        if (studyTimeChart) {
+          studyTimeChart.destroy();
+          studyTimeChart = null;
+        }
+        lucide.createIcons();
+        return;
+      }
+
+      canvas.classList.remove('hidden');
+      emptyEl.classList.add('hidden');
+
+      const labels = entries.map(e => e.name);
+      const dataValues = entries.map(e => e.seconds);
+      const bgColors = entries.map((_, idx) => MACARON_COLORS[idx % MACARON_COLORS.length]);
+
+      if (studyTimeChart) {
+        studyTimeChart.destroy();
+      }
+
+      studyTimeChart = new Chart(canvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [{
+            data: dataValues,
+            backgroundColor: bgColors,
+            borderColor: '#ffffff',
+            borderWidth: 3,
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '56%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.88)',
+              padding: 10,
+              cornerRadius: 10,
+              callbacks: {
+                label: (ctx) => {
+                  const val = ctx.parsed || 0;
+                  const pct = totalSeconds > 0 ? ((val / totalSeconds) * 100).toFixed(1) : '0';
+                  return ` ${ctx.label}: ${formatDurationHuman(val)} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      legendEl.innerHTML = entries.map((item, idx) => {
+        const color = bgColors[idx];
+        const pct = ((item.seconds / totalSeconds) * 100).toFixed(1);
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50/80 border border-slate-100">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${color};"></span>
+              <span class="text-xs font-medium text-slate-700 truncate">${escapeHtml(item.name)}</span>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-xs font-bold text-slate-700">${formatDurationHuman(item.seconds)}</div>
+              <div class="text-[10px] text-slate-400">${pct}%</div>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function selectFolder(folder) {
@@ -1378,12 +1670,14 @@
       document.getElementById('study-card-box').classList.remove('hidden');
       document.getElementById('study-complete-box').classList.add('hidden');
       switchView('study');
+      startStudyTimer(deckId);
       renderCurrentStudyCard();
     }
 
     function renderCurrentStudyCard() {
       const total = studyQueue.length;
       if (studyIndex >= total) {
+        stopAndSaveStudyTimer();
         document.getElementById('study-card-box').classList.add('hidden');
         document.getElementById('study-complete-box').classList.remove('hidden');
         document.getElementById('study-progress-bar').style.width = '100%';
@@ -1984,15 +2278,22 @@
       if (searchInput) searchInput.value = '';
       loadLocalData();
       updateSyncBadge();
+      setChartRange('today');
       renderDecks();
       lucide.createIcons();
       autoSyncOnStartup();
     };
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'hidden') {
+        stopAndSaveStudyTimer(true);
+      } else if (document.visibilityState === 'visible') {
         autoSyncOnStartup();
       }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      stopAndSaveStudyTimer(false);
     });
   </script>
 </body>
