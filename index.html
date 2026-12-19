@@ -2141,7 +2141,7 @@
         const res = await fetch(apiUrl, {
           headers: {
             'Authorization': `Bearer ${cfg.token}`,
-            'Accept': 'application/vnd.github+json'
+            'Accept': 'application/vnd.github.raw+json'
           },
           cache: 'no-store'
         });
@@ -2158,9 +2158,16 @@
           throw new Error(err.message || `HTTP ${res.status}`);
         }
 
-        const fileObj = await res.json();
-        const decodedJson = base64ToUtf8(fileObj.content);
-        const remoteData = JSON.parse(decodedJson);
+        const decodedJson = await res.text();
+        if (!decodedJson || !decodedJson.trim()) {
+          throw new Error('云端数据文件为空，请先推送一次');
+        }
+        let remoteData;
+        try {
+          remoteData = JSON.parse(decodedJson);
+        } catch (e) {
+          throw new Error('云端数据内容不完整或已损坏，请检查仓库中的数据文件');
+        }
 
         if (!remoteData || !Array.isArray(remoteData.decks) || !Array.isArray(remoteData.cards)) {
           throw new Error('远端数据格式不合法');
